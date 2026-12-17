@@ -1,4 +1,4 @@
-TRANSLATE CHAT
+SOVAVIS PROJECTS
 
 Start: double-click "Start chat". A black window opens, then the app.
 Stop: close the black window.
@@ -25,9 +25,19 @@ FIRST TIME
 3. In Settings, add your business name, what you do, and names that must be spelled right.
 
 
+FINDING YOUR WAY
+
+- A new account starts by making a project. Someone who opens an invitation link goes straight to that project.
+- The app is the project. Its five tabs are at the top, or at the bottom on a phone: Tickets, Messages, Meetings, Questions and Files.
+- The round button at the top right opens a small window with your projects. Choose one to switch, or press New project.
+  Your private messages, your settings and Sign out are in the same window.
+- A blue dot on that button means something new is waiting in another project or a private message.
+- Press the project's name to change its name, colour or description. Press the people next to the round button to add someone.
+
+
 ADDING PEOPLE TO A PROJECT
 
-- Open the project and press Invite. Choose someone under "Add someone", type the email of someone with an account,
+- Open the project and press the people at the top right. Choose someone under "Add someone", type the email of someone with an account,
   or copy the link and send it.
 - Anyone in the project can send the link. Whoever opens it signs in or creates an account, and is a team member of that project.
   They see its tickets, questions and files.
@@ -37,8 +47,8 @@ ADDING PEOPLE TO A PROJECT
 
 GIVING SOMEONE ACCESS TO EVERYTHING
 
-- Each project has an owner: whoever started it, or whoever the owner chose in the Invite window.
-- A project manager who owns the project, or the owner of the app, opens Invite and presses "Make project manager" next to a person's name. That person signs in again with
+- Each project has an owner: whoever started it, or whoever the owner chose in the people window.
+- A project manager who owns the project, or the owner of the app, opens the people window and presses "Make project manager" next to a person's name. That person signs in again with
   the same email and password, and then has the app settings too.
 - Take it back in Settings, under "Who runs the app". Whoever gave the access can do that, and so can the owner of the app.
   The person becomes a member again and keeps the projects they were added to.
@@ -48,7 +58,7 @@ GIVING SOMEONE ACCESS TO EVERYTHING
 
 HOW IT BEHAVES
 
-- Everyone uses the same app: Messages, Projects, Meetings and Settings. Members and team members see it in French, or in English
+- Everyone uses the same app. Members and team members see it in French, or in English
   if their browser is English. They can change it in their Settings. Project managers look after the keys.
 - Reading: every message has a Translate button, whoever wrote it: French into English, and English into French. A voice message
   has Transcribe, which shows what was said in its own language, then Translate. After that you switch between French and English.
@@ -64,24 +74,24 @@ HOW IT BEHAVES
 
 MESSAGES AND GROUPS
 
-- Members press + in Messages to write to the project managers, to someone they share a project or group with, or to anyone by email.
+- The Messages tab is the group chat of the project. Everyone in the project is in it. Change who that is in the people window.
+- Private messages are in the window behind the round button. Press + there to write to the project managers, to someone you share
+  a project or group with, or to anyone by email. The small chat button next to a name in the people window does the same.
 - What two members write to each other is for the two of them. It is kept in the data folder like everything else.
-- Every member also has a private chat with the project managers. It stays out of their list until something is written in it,
-  unless it is their only chat. They can open it any time with +, The project managers.
-- New group: pick people, or copy the invitation link from the group's details and share it. Whoever starts it looks after it.
-- Every project has its own group chat, made with the project. Change who is in it in the project.
+- New group: press +, then New group. Pick people, or copy the invitation link from the group's details and share it. Whoever starts it looks after it.
 - People in a group see each other's names and messages as written, and can translate them.
 - Newcomers see what is said after they join. Removing someone also changes the invitation link.
 
 
 PROJECTS
 
-- Press + next to Projects. Anyone can start one, and owns it. Then press Invite to add people.
+- Press the round button at the top right, then New project. Anyone can start one, and owns it. Then add people.
 - Project managers can use a group they already have as its group chat. Everyone in that group is then in the project.
 - Team members can make tickets, move and edit them, add files, comment, ask and answer questions, and set the risk and status.
 - The project owner and the project managers can delete a project. Team members can delete their own comments, questions and files, and tickets they asked for.
 - Tickets move through Planned, In progress, To review and Done. Drag them; on a phone, hold first and then drag.
-  Board and List show the same tickets. "All work" shows every project together.
+  Board and List show the same tickets. On a phone, press a stage to go to it.
+- The Questions tab has every question and comment of the project, and the Files tab every file, also those on its tickets.
 - A ticket has a person, priority, due date, labels, description, checklist, files, comments and a history.
 - New tickets are visible to everyone in the project. Switch off "can see this" to keep one between the project managers; it then
   shows a lock. What was written before anyone was added stays between them too. Choose "Managers only" for a private comment.
@@ -95,10 +105,13 @@ PROJECTS
 
 MEETINGS FROM PLAUD
 
-- Everyone has a private address. Their Zap sends each finished Plaud meeting to it, and it appears under Meetings.
-- Meetings > Connect shows each address and whether anything has arrived. Members see the same steps under Meetings.
+- Everyone has a private address. Their Zap sends each finished Plaud meeting to it, and it appears in the Meetings tab.
+- The chain button next to Meetings shows the address, the steps, and whether anything has arrived. Project managers can have their own
+  Plaud there too, and see everyone's address.
+- A meeting belongs to a person. It shows in each project that person is in, until you press Choose its project. Then it stays in that one.
+- Project managers see the meetings of everyone in the project. Members see their own.
 - The Zap: Plaud, "Transcript & Summary Ready", then Webhooks by Zapier, "POST", with the address, JSON, and Data left empty.
-  The Webhooks step needs a paid Zapier plan. Without one, people can upload the exported file on their page.
+  The Webhooks step needs a paid Zapier plan. Without one, people can add the exported file in the same window.
 - The title and summary are translated when they arrive. Press Translate to English for the whole conversation.
 - Zapier can only reach the address once the chat is online.
 

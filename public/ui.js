@@ -19,9 +19,11 @@ export const run = fn => async e => { e?.preventDefault?.(); try { return await 
 export function pop(anchor, kids) {
   if (performance.now() - (anchor.shut ?? -1e3) < 250) return null;                // the press that closed it should not open it again
   const el = h('div.pop', { popover: 'auto' }, kids); (anchor.closest('dialog') ?? document.body).append(el); el.showPopover();
-  const a = anchor.getBoundingClientRect(), gap = 8, w = el.offsetWidth, tall = el.offsetHeight;
-  el.style.left = Math.max(gap, a.left + w + gap <= innerWidth ? a.left : Math.min(a.right - w, innerWidth - w - gap)) + 'px';
-  el.style.top = (a.bottom + gap + tall > innerHeight && a.top - gap - tall > 0 ? a.top - gap - tall : a.bottom + gap) + 'px';
+  el.put = () => {                                          // called again when what is inside was drawn later
+    const a = anchor.getBoundingClientRect(), gap = 8, w = el.offsetWidth, tall = el.offsetHeight;
+    el.style.left = Math.max(gap, a.left + w + gap <= innerWidth ? a.left : Math.min(a.right - w, innerWidth - w - gap)) + 'px';
+    el.style.top = Math.max(gap, a.bottom + gap + tall > innerHeight && a.top - gap - tall > 0 ? a.top - gap - tall : Math.min(a.bottom + gap, innerHeight - gap - tall)) + 'px';
+  }; el.put();
   anchor.setAttribute('aria-expanded', 'true');
   el.addEventListener('toggle', e => { if (e.newState === 'closed') { anchor.shut = performance.now(); anchor.setAttribute('aria-expanded', 'false'); el.remove(); } });
   return el;

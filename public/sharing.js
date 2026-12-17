@@ -1,7 +1,7 @@
-// For clients: sending us their Plaud meetings, by itself through Zapier or by hand.
+// For members, and for managers with their own Plaud: sending in their meetings, by itself through Zapier or by hand.
 import { h, api, ICON, clock } from './shared.js';
 import { dialog, shutButton } from './ui.js';
-import { lang } from './lang.js';
+import { lang, side, team } from './lang.js';
 
 const FR = {
   title: 'Partager vos réunions', intro: 'Vos réunions enregistrées avec Plaud peuvent nous parvenir toutes seules, avec leur résumé et leur transcription.', waiting: 'En attente de votre première réunion', on: t => `Connecté. Dernière réunion reçue le ${t}.`, trouble: 'Un envoi est arrivé sans transcription. Dans l’étape Zapier, laissez « Data » vide, puis refaites le test.',
@@ -17,18 +17,19 @@ const EN = {
 };
 let refresh = null;
 export const shareChanged = () => refresh?.();
-export function share() {
+// project: where a file added by hand goes. chat: a manager's own place for meetings.
+export function share(project, chat) {
   const T = lang === 'fr' ? FR : EN;
   const when = ts => new Date(ts).toLocaleDateString(lang, { day: 'numeric', month: 'long' }) + ', ' + clock(ts), state = h('p.state', { role: 'status' }), url = h('input', { readonly: true, id: 'm-url', 'aria-label': T.address, onfocus: e => e.target.select() }), note = h('p.soft', { role: 'status' });
   refresh = async () => {
-    let d; try { d = await api('client/intake'); } catch { return; } url.value = location.origin + '/api/in/' + d.code;
+    let d; try { d = await api(team ? 'team/intake?chat=' + encodeURIComponent(chat) : 'client/intake'); } catch { return; } url.value = location.origin + '/api/in/' + d.code;
     state.replaceChildren(h('span.lamp' + (d.trouble ? '.bad' : d.last ? '.on' : '')), d.trouble ? T.trouble : d.last ? T.on(when(d.last)) : T.waiting);
   };
   const copy = h('button.btn', { type: 'button', onclick: async () => { try { await navigator.clipboard.writeText(url.value); copy.textContent = T.copied; setTimeout(() => { copy.textContent = T.copy; }, 2000); } catch { url.focus(); } } }, T.copy);
   const file = h('input', { type: 'file', accept: '.txt,.md,.srt,.vtt,.docx,text/plain', hidden: true }), up = h('button.btn', { type: 'button', onclick: () => { file.value = ''; file.click(); } }, ICON.clip(), T.choose);
   file.onchange = async () => {
     const f = file.files[0]; if (!f) return; if (f.size > 5e6) return void (note.textContent = T.big); up.disabled = true; note.textContent = T.sending;
-    try { await api('client/meeting?title=' + encodeURIComponent(f.name.slice(0, 200)), new Blob([f], { type: 'application/octet-stream' })); note.textContent = T.sent; refresh?.(); } catch (e) { note.textContent = e.status === 400 ? T.bad : T.error; } up.disabled = false;
+    try { await api(`${side}/meeting?title=${encodeURIComponent(f.name.slice(0, 200))}${project ? '&project=' + project : ''}`, new Blob([f], { type: 'application/octet-stream' })); note.textContent = T.sent; refresh?.(); } catch (e) { note.textContent = e.status === 400 ? T.bad : T.error; } up.disabled = false;
   };
   const here = /^(localhost|127\.)/.test(location.hostname) && h('p.trouble', {}, T.local);
   const d = dialog('sheet', T.title, [h('header.top', {}, h('h2', {}, T.title), shutButton(() => d.shut())), h('div.mid.share', {}, h('p.soft', {}, T.intro), state,

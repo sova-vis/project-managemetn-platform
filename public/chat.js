@@ -162,17 +162,17 @@ function elsewhere(chat, { wrong, intoDraft, focus }) {
 }
 
 /* ---------- the conversation ---------- */
-const header = h('header.bar');
+const header = h('header.bar'), projectOf = id => [...app.projects.values()].find(p => p.chat === id);
 export function drawHeader() {
   const c = chatOf(current); if (!c) return; const open = [...app.tickets.values()].filter(x => x.chat === c.id && x.status !== 'done'), n = open.length, make = () => newTicket({ chat: c.id });
   const inside = [avatar(chatName(c), c.kind === 'group' ? 'group' : ''), h('div', {}, h('h2', {}, chatName(c)), h('small', {}, c.kind === 'group' ? (c.people.length ? c.people.map(p => p.name).join(', ') : L('Nobody has joined yet', 'Personne pour l’instant')) : c.kind === 'pair' ? L('Only the two of you read this', 'Vous êtes seuls à lire cette discussion') : team ? (c.moved ? 'Project manager now. These are their messages from before' : app.roleOf(c.id)) : L('Your private chat with the project managers', 'Votre discussion privée avec les chefs de projet')))];
   const tickets = h('button.btn', { type: 'button', 'aria-label': n === 1 ? L('1 open ticket', '1 ticket en cours') : L(`${n} open tickets`, `${n} tickets en cours`), 'aria-expanded': 'false', onclick: () => { const p = pop(tickets, [h('div.lab', {}, L('Open tickets', 'Tickets en cours')), h('div.rows', {}, open.map(x => h('button.row', { type: 'button', onclick: () => { p.hidePopover(); app.go('ticket/' + x.id); } }, h('i.blob.' + x.status, { title: STAGES.find(s => s[0] === x.status)[1] }), h('b', {}, x.titleTr || x.title)))), h('button.link', { type: 'button', onclick: () => { p.hidePopover(); make(); } }, t.newTicket)]); } }, ICON.board(), String(n), h('span.word', {}, n === 1 ? ' ticket' : ' tickets'));
   const forChat = t.newTicket, details = L('People in this group', 'Les personnes de ce groupe');
-  fill(header, h('button.ic.back', { type: 'button', 'aria-label': L('Back to all chats', 'Retour aux discussions'), onclick: () => app.go('chats') }, ICON.back()), c.kind === 'group' ? h('button.who', { type: 'button', title: details, onclick: () => groupWindow(c.id) }, inside) : h('div.who', {}, inside),
-    n ? tickets : h('button.btn', { type: 'button', 'aria-label': forChat, title: forChat, onclick: make }, ICON.ticket(), h('span.word', {}, forChat)), c.kind === 'group' && h('button.ic', { type: 'button', 'aria-label': details, title: details, onclick: () => groupWindow(c.id) }, ICON.users()));
+  fill(header, c.kind === 'group' ? h('button.who', { type: 'button', title: details, onclick: () => groupWindow(c.id) }, inside) : h('div.who', {}, inside),
+    n ? tickets : h('button.btn', { type: 'button', 'aria-label': forChat, title: forChat, onclick: make }, ICON.ticket(), h('span.word', {}, forChat)), c.kind === 'group' && h('button.ic', { type: 'button', 'aria-label': details, title: details, onclick: () => groupWindow(c.id) }, ICON.users()), shutButton(() => app.home()));
 }
 export async function thread(box, id, message) {
-  leaveThread(); const n = ++asked; current = id; log = h('div.log', { tabindex: 0, role: 'log', 'aria-label': 'Messages' }); stay = follow(log); shown.clear(); last = null; form = composer(id); drawHeader(); box.replaceChildren(header, log, form);
+  leaveThread(); const n = ++asked; current = id; log = h('div.log', { tabindex: 0, role: 'log', 'aria-label': 'Messages' }); stay = follow(log); shown.clear(); last = null; form = composer(id); drawHeader(); box.replaceChildren(...(projectOf(id) ? [] : [header]), log, form);       // in a project the bar at the top already says where you are
   const all = await api(at('messages', id)); if (n !== asked) return;
   if (all.length) all.forEach(m => put(m, false)); else log.append(h('div.hint', {}, ICON.chat(), h('b', {}, team ? 'No messages yet' : L('No messages yet', 'Aucun message')), h('p', {}, !team ? L('Type or record a voice message, in French or English.', 'Écrivez ou enregistrez un message vocal, en français ou en anglais.') : chatOf(id)?.kind === 'group' ? 'Say hello, or share the invitation link first.' : 'Write in English or French. You can translate before you send.'))); stay.down();
   const there = message && shown.get(message)?.el; if (there) { there.scrollIntoView({ block: 'center', behavior: calm() ? 'auto' : 'smooth' }); there.classList.add('flash'); }
@@ -184,7 +184,11 @@ export const currentChat = () => current;
 export async function markRead(id) { const c = chatOf(id); if (c?.unread) { await api(at('read'), { chat: id }); c.unread = 0; app.drawList(); } }
 export async function catchUp() { const id = current; if (!id) return; const all = await api(at('messages', id)); if (id === current) all.forEach(m => put(m)); }
 export const dropFiles = box => dropzone(box, files => form?.take(files));
-export function notice(box, title, text, button, art = ICON.chat) { leaveThread(); fill(box, h('div.blank', {}, art(), h('h2', {}, title), h('p', {}, text), button)); }
+// A private chat or a group opens in a window at the side, above the page.
+export function chatWindow(id, closed) {
+  const box = h('section.thread', { 'aria-label': t.messages }), d = dialog('sheet', chatName(chatOf(id)), box, () => { if (current === id) leaveThread(); closed(d); }); d.classList.add('chat'); dropFiles(box);
+  run(() => thread(box, id))(); return d;
+}
 
 /* ---------- people and groups ---------- */
 const person = (p, ...end) => [avatar(p.name), h('b', {}, p.name, p.id === app.S.me.id && h('span.tag', {}, L('You', 'Vous'))), ...end];
@@ -216,10 +220,10 @@ export function newGroup() {
 let groupOpen = null;
 export const redrawGroup = () => groupOpen?.();
 export function groupWindow(id) {
-  const project = [...app.projects.values()].find(p => p.chat === id); if (project) return app.peopleWindow(project.id);      // the people of a project are looked after in the project
+  const project = projectOf(id); if (project) return app.peopleWindow(project.id);      // the people of a project are looked after in the project
   const own = team || !!chatOf(id).mine, label = L('Group name', 'Nom du groupe'), body = h('div.mid'), name = own ? h('input.title', { id: 'g-rename', maxlength: 60, 'aria-label': label, value: chatOf(id).name, onkeydown: e => { if (e.key === 'Enter') name.blur(); }, onblur: () => { const v = name.value.trim(), c = chatOf(id); if (!v) name.value = c?.name ?? ''; else if (c && v !== c.name) save({ name: v }); } }) : h('h2', { dir: 'auto' }, chatOf(id).name);
   const save = run(async patch => { await api(side + '/group/save', { chat: id, ...patch }); await app.refresh(); });
-  const twice = (text, again, act) => { let sure = false; const b = h('button.link.bad', { type: 'button', onclick: run(async () => { if (!sure) { sure = true; b.textContent = again; return; } await act(); d.shut(); await app.refresh(); if (app.at() === 'chat/' + id) app.go('chats'); }) }, text); return b; };
+  const twice = (text, again, act) => { let sure = false; const b = h('button.link.bad', { type: 'button', onclick: run(async () => { if (!sure) { sure = true; b.textContent = again; return; } await act(); d.shut(); if (location.hash === '#chat/' + id) app.home(); await app.refresh(); }) }, text); return b; };
   const draw = () => {
     const c = chatOf(id), me = app.S.me.id; if (!c) return d.shut(); if (own && document.activeElement !== name) name.value = c.name; const link = location.origin + '/?g=' + c.invite, local = /^(localhost|127\.)/.test(location.hostname), rest = known().filter(p => !c.people.some(x => x.id === p.id));
     const addButton = h('button.btn', { type: 'button', 'aria-expanded': 'false', onclick: () => { const go = h('button.btn.pri', { type: 'button', disabled: true, onclick: () => { p.hidePopover(); save({ add: [...pick.on] }); } }, L('Add to group', 'Ajouter au groupe')), pick = picker(rest, n => { go.disabled = !n; }), p = pop(addButton, [pick.node, h('div.line', {}, h('span.gap'), go)]); } }, ICON.plus(), L('Add people', 'Ajouter des personnes'));

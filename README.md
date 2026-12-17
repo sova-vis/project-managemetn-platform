@@ -1,6 +1,6 @@
-# Client chat and projects
+# SovaVis projects
 
-A chat and project board for a team and its clients. Messages, voice notes, tickets and questions are translated between French and English.
+Each project has its tickets, group chat, meetings, questions and files in one window. Messages, voice notes, tickets and questions are translated between French and English.
 
 Node 24, one dependency, SQLite on disk. No build step. How to use the app: [Read me.txt](Read%20me.txt).
 

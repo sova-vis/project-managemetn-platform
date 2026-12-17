@@ -1,9 +1,9 @@
 // One ticket: the facts on the left, the conversation on the right. And the window that makes a new one.
-import { h, api, avatar, grow, store, ICON } from './shared.js';
+import { h, avatar, grow, ICON } from './shared.js';
 import { app, toast, run, pop, dialog, shutButton, copy, localDay } from './ui.js';
 import { team, L, t as T } from './lang.js';
 import { STAGES, PRIORITIES } from './board.js';
-import { bloom, centre } from './motion.js';
+import { bloom } from './motion.js';
 import { ctx, call, attempt, due, flag, menu, talk, tiles, inlet, history, tabs, sync, writer, risk, answered, upload, choose } from './talk.js';
 
 const chatOf = id => app.S.chats.find(c => c.id === id);
@@ -92,7 +92,7 @@ export async function ticketWindow(id, closed) {
 
   function draw(local) {
     const c = who(), p = t.project && app.projects.get(t.project), at = STAGES.findIndex(s => s[0] === t.status), busyIn = el => el.contains(document.activeElement);
-    if (!same('crumb', [p, t.id, t.project])) crumb.replaceChildren(...(p ? [h('button.chip', { type: 'button', onclick: () => app.go(`projects/${p.id}/board`) }, swatch(p), h('span', {}, p.name))] : []), h('small', {}, '#' + id));
+    if (!same('crumb', [p, t.id, t.project])) crumb.replaceChildren(...(p ? [h('button.chip', { type: 'button', onclick: () => app.go(`projects/${p.id}/tickets`) }, swatch(p), h('span', {}, p.name))] : []), h('small', {}, '#' + id));
     if (!same('steps', t.status)) { const f = busyIn(steps); steps.replaceChildren(...STAGES.map(([s, name], n) => h(`label.${s}` + (n < at ? '.past' : ''), {}, h('input', { type: 'radio', name: 'stage' + id, value: s, checked: t.status === s, onchange: () => { set({ status: s }); const now = steps.querySelector('label:has(:checked)'); if (s === 'done' && now) bloom(...centre(now), w); } }), h('i.blob'), h('span', {}, name)))); if (f) steps.querySelector(':checked')?.focus(); }
     if (!same('facts', [t.owner, t.priority, t.due, t.project, t.tags, t.chat, t.asker, t.status === 'done', p])) factBox.replaceChildren(facts(t, set));
     if (team && !same('share', [t.shared, c])) share.replaceChildren(c ? h('label.switch.small', { title: t.shared ? `${c} can follow this ticket, comment and add files` : 'Only project managers can see this ticket' }, h('input', { type: 'checkbox', checked: t.shared, onchange: e => { const on = e.target.checked; if (!on) return set({ shared: false }); e.target.checked = false; sure(`Show this ticket to ${c}?`, 'They will see it and can work on it with you. Comments and files so far stay between the project managers, unless you show a file to them.', 'Show it', () => set({ shared: true })); } }), h('i'), h('span', {}, t.shared ? `${c} can see this` : 'Managers only')) : h('span.teamonly', { title: p ? 'Nobody has been added to this project yet' : 'Put it in a project to share it' }, ICON.lock(), 'Managers only'));

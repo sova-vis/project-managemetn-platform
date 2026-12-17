@@ -2,7 +2,7 @@
 import { h, fill, avatar, grow, ICON } from './shared.js';
 import { app, toast, run } from './ui.js';
 import { team, L, t as T } from './lang.js';
-import { call, menu, flag, due, risk, sync, RISKS } from './talk.js';
+import { call, menu, flag, due, risk } from './talk.js';
 import { newTicket, swatch } from './ticket.js';
 
 const KIND = {
@@ -17,7 +17,7 @@ const bar = part => { const i = h('i'); i.style.width = Math.max(4, part * 100) 
 
 // The panel of one meeting. update(m) brings it up to date without disturbing what someone is typing.
 export function panel(first) {
-  let m = first; const node = h('div.ideas'), cards = new Map(), drafts = new Map(), busy = new Set();
+  const home = x => ({ ...x, ideas: x.ideas.map(i => i.project || i.state !== 'new' ? i : { ...i, project: x.project || app.here() || 0 }) }); let m = home(first); const node = h('div.ideas'), cards = new Map(), drafts = new Map(), busy = new Set();
   const suggest = run(async () => { await call('meeting/suggest', { id: m.id }); }), drop = i => run(async () => { await call('idea/save', { id: i.id, gone: true }); toast(L('Suggestion dismissed.', 'Suggestion ignorée.'), run(() => call('idea/save', { id: i.id, gone: false })), T.undo); });
   const open = ref => app.go((ref.what === 'ticket' ? 'ticket/' : 'question/') + ref.id);
   const named = id => app.projects.get(id);
@@ -66,5 +66,5 @@ export function panel(first) {
       on.length > 0 && !reading && m.ideasState !== 'failed' && h('button.link.more', { type: 'button', onclick: suggest }, again));
     for (const id of cards.keys()) if (!seen.has(id)) cards.delete(id); if (kept && kept[0].isConnected) { kept[0].focus({ preventScroll: true }); kept[0].setSelectionRange(kept[1], kept[1]); }
   }
-  node.of = m.id; node.update = x => { m = x; draw(); }; draw(); return node;
+  node.of = m.id; node.update = x => { m = home(x); draw(); }; draw(); return node;
 }

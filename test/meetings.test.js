@@ -70,6 +70,19 @@ test('clients can upload by hand, and a deleted meeting can be brought back', as
   const x = await setup(t); assert.equal((await x.client('client/meeting?title=' + encodeURIComponent('Réunion.txt'), Buffer.from(TALK))).data.title, 'Réunion'); assert.equal((await x.client('client/meeting?title=a', Buffer.from('%PDF-1.4 aaaaaaaaaaaaaaaaaaaaaaa'))).status, 400);
   const [m] = await x.settled(1); assert.equal(m.source, 'Upload'); await x.team('team/meeting/delete', { id: m.id }); assert.equal((await x.list()).length, 0); await x.team('team/meeting/delete', { id: m.id, undo: true }); assert.equal((await x.list()).length, 1);
 });
+test('a meeting is filed under a project, only by its person or a manager, and only under one they can open', async t => {
+  const x = await setup(t), file = (who, id, project) => who(`${who === x.team ? 'team' : 'client'}/meeting/project`, { id, project }), make = async (who, name) => (await who(`${who === x.team ? 'team' : 'client'}/project`, { name })).data.id;
+  const mine = await make(x.client, 'Kitchen'), other = await make(x.team, 'Workshop'); assert.ok(mine && other);
+  const up = await x.client(`client/meeting?title=Plan&project=${mine}`, Buffer.from(TALK)); assert.equal(up.status, 200); const [m] = await x.settled(1); assert.equal(m.project, mine);
+  assert.notEqual((await x.client(`client/meeting?title=Plan&project=${other}`, Buffer.from(TALK + 'x'))).status, 200, 'not one they were never added to'); assert.notEqual((await file(x.client, m.id, other)).status, 200); assert.equal((await x.list())[0].project, mine);
+  assert.equal((await file(x.client, m.id, null)).status, 200); assert.equal((await x.list())[0].project, null); assert.equal((await file(x.team, m.id, other)).status, 200); assert.equal((await x.read(m.id)).project, other);
+  const stranger = x.person(); await stranger('enter/new', { name: 'Zoé', email: 'zoe@example.com', password: 'longenough' }); assert.equal((await stranger('client/meeting/project', { id: m.id, project: null })).status, 404); assert.equal((await stranger('client/meetings')).data.length, 0);
+  await x.restart(); assert.equal((await x.list())[0].project, other);
+});
+test('a project manager has meetings of their own', async t => {
+  const x = await setup(t), me = (await x.team('team/state')).data.me; assert.ok(me.chat); assert.equal((await x.team('team/intake?chat=' + me.chat)).status, 200);
+  assert.equal((await x.team('team/meeting?title=Notes', Buffer.from(TALK))).status, 200); const [m] = await x.settled(1); assert.deepEqual([m.name, m.chat], ['Sam', me.chat]); assert.equal((await x.client('client/meetings')).data.length, 0);
+});
 test('English meetings use no translation, and a stop half-way continues where it was', async t => {
   let hold = false; const x = await setup(t, { answer: async s => { while (hold) await new Promise(r => setTimeout(r, 5)); return 'EN ' + s; } }); await x.zap({ title: 'Kick-off', transcript: 'We will deliver the plans on Friday and that is the end of it.' }); await x.settled(1); assert.equal(x.asked.length, 0);
   await x.zap({ title: 'Longue', transcript: TALK.repeat(40) }); const m = (await x.settled(2)).find(m => m.title === 'Longue'); await x.team('team/meeting/translate', { id: m.id }); await until(async () => (await x.read(m.id)).done >= 1); hold = true; const n = (await x.read(m.id)).done; await x.restart(); hold = false;

@@ -1,6 +1,6 @@
 // What the team and the clients share in the project area: writing, comments with replies, files, and small choices.
 import { h, api, nonce, avatar, clock, sameDay, dropzone, calm, grow, ICON } from './shared.js';
-import { app, toast, failed, pop, dialog, shutButton, localDay } from './ui.js';
+import { toast, failed, pop, dialog, shutButton, localDay } from './ui.js';
 import { side, lang, locale, t as words, L, explain, otherLang } from './lang.js';
 import { spot, slide } from './motion.js';
 
