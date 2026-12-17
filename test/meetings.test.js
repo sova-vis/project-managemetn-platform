@@ -79,7 +79,7 @@ test('a meeting is filed under a project, only by its person or a manager, and o
   const stranger = x.person(); await stranger('enter/new', { name: 'Zoé', email: 'zoe@example.com', password: 'longenough' }); assert.equal((await stranger('client/meeting/project', { id: m.id, project: null })).status, 404); assert.equal((await stranger('client/meetings')).data.length, 0);
   await x.restart(); assert.equal((await x.list())[0].project, other);
 });
-test('a project manager has meetings of their own', async t => {
+test('the owner of the app has meetings of their own', async t => {
   const x = await setup(t), me = (await x.team('team/state')).data.me; assert.ok(me.chat); assert.equal((await x.team('team/intake?chat=' + me.chat)).status, 200);
   assert.equal((await x.team('team/meeting?title=Notes', Buffer.from(TALK))).status, 200); const [m] = await x.settled(1); assert.deepEqual([m.name, m.chat], ['Sam', me.chat]); assert.equal((await x.client('client/meetings')).data.length, 0);
 });

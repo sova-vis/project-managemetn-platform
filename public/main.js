@@ -76,7 +76,7 @@ async function settings(main) {
   main.replaceChildren(sheet(ownSettings(), team && appSettings(main)));
 }
 
-// What runs the app. Only project managers and the owner get this, and the server refuses everyone else.
+// What runs the app. Only its owner gets this, and the server refuses everyone else.
 const showLink = (name, code, what) => { const url = location.origin + '/?k=' + code, title = `Personal link for ${name}`, d = dialog('box', title, [h('div.top', {}, h('h2', {}, title), shutButton(() => d.shut())), h('div.mid', {}, h('p', {}, what), h('div.line', {}, h('input', { readonly: true, value: url, 'aria-label': 'Personal link', onfocus: e => e.target.select() }), h('button.btn.pri', { type: 'button', onclick: run(() => copy(url, 'Link copied.')) }, ICON.link(), 'Copy')), h('p.soft', {}, 'Send it only to them. It works once, for 7 days.' + (atHome ? ' Until the app is online, it opens on this computer only.' : '')))]); };
 app.showLink = showLink;
 // Nobody signs up by themselves: the owner makes the account, and gives the person these details.
@@ -86,23 +86,17 @@ function accountForm(again) {
     [h('h3', {}, 'Create an account'), h('p', {}, 'People can’t sign up by themselves. Make an account with their email, choose a password, and send them both.'), field('a-name', 'Name', { required: true, maxlength: 60, autocomplete: 'off' }), field('a-email', 'Email', { type: 'email', required: true, maxlength: 120, autocomplete: 'off', placeholder: 'name@gmail.com' }), secret('a-pw', 'Password', false, { required: true, minlength: 8 }), EIGHT()], 'Create account');
 }
 function people(main) {
-  const S = app.S, again = () => settings(main), LEVELS = [['1', 'Owner'], ['0', 'Project manager']];
-  const back = m => h('button.link.bad', { type: 'button', onclick: () => sure(`Take back ${m.name}’s access?`, 'They become a member again and see only the projects they were added to. They are signed out everywhere and can sign in with the same email and password. Projects they own move to the owner of the app.', 'Take back access', run(async () => { await api('team/person/remove', { id: m.id }); await again(); app.reloadWork(); toast(`${m.name} is a member again.`); })) }, 'Take back access');
-  const level = m => S.me.full && m.mine ? h('select', { 'aria-label': 'Role of ' + m.name, onchange: run(async e => { const full = e.target.value === '1'; await api('team/person/save', { id: m.id, full }); toast(full ? `${m.name} is now an owner too.` : `${m.name} is now a project manager.`); }) }, LEVELS.map(([v, n]) => h('option', { value: v, selected: (v === '1') === m.full }, n))) : h('span.level', {}, m.full ? 'Owner' : 'Project manager');
-  // Only the owner of the app deletes accounts, and never an owner's.
-  const del = (who, x) => h('button.link.bad', { type: 'button', 'aria-label': `Delete the account of ${x.name}`, onclick: () => sure(`Delete ${x.name}’s account?`, `${x.email ? `The account ${x.email}` : 'This account'} is signed out everywhere and taken out of every project and group. Projects they own become yours. Their tickets, comments, files and messages stay, with their name. Their meetings that aren’t filed under a project are deleted too. This can’t be undone.`, 'Delete account', run(async () => { await api('team/account/delete', who); await again(); app.reloadWork(); toast(`${x.name}’s account was deleted.`); }), true) }, 'Delete account');
-  const row = m => h('li', {}, avatar(m.name), h('div', {}, h('b', {}, m.name, m.you && h('span.tag', {}, 'You')), h('small', {}, m.ready ? m.email : 'Has not signed in yet')), level(m),
-    m.mine && h('div.acts', {}, h('button.link', { type: 'button', onclick: run(async () => showLink(m.name, (await api('team/link', { member: m.id })).code, m.ready ? 'They choose a new password with it.' : 'They choose their email and password with it.')) }, m.ready ? 'New password link' : 'Personal link'), back(m), S.me.full && !m.full && del({ member: m.id }, m)));
-  const rest = everybody(), who = h('select', { id: 'lost' }, rest.map(c => h('option', { value: c.id }, c.name))), inProject = new Set([...app.projects.values()].flatMap(p => p.people.map(x => x.id))), n = rest.filter(c => inProject.has(c.id)).length;
+  const S = app.S, again = () => settings(main);
+  // Only the owner of the app deletes accounts, and never their own.
+  const del = (who, x) => h('button.link.bad', { type: 'button', 'aria-label': `Delete the account of ${x.name}`, onclick: () => sure(`Delete ${x.name}’s account?`, `${x.email ? `The account ${x.email}` : 'This account'} is signed out everywhere and taken out of every project and group. Their tickets, comments, files and messages stay, with their name. Their meetings that aren’t filed under a project are deleted too. This can’t be undone.`, 'Delete account', run(async () => { await api('team/account/delete', who); await again(); app.reloadWork(); toast(`${x.name}’s account was deleted.`); }), true) }, 'Delete account');
+  const rest = everybody(), who = h('select', { id: 'lost' }, rest.map(c => h('option', { value: c.id }, c.name)));
   return [
-    h('section.sec', {}, h('h3', {}, 'Who runs the app'), h('p', {}, 'They see every person, chat and project, and the settings below. To add someone, open a project you own, press the people at the top, and choose “Make project manager” next to their name.'), h('ul.access', {}, S.team.map(row)),
-      h('p', {}, `Everyone else with an account: ${n} team member${n === 1 ? '' : 's'} with a project, ${rest.length - n} member${rest.length - n === 1 ? '' : 's'} without one.`)),
-    S.accounts && accountForm(again),
-    S.accounts?.length > 0 && h('section.sec', {}, h('h3', {}, 'Everyone else with an account'), h('p', {}, 'Only you, as the owner of the app, can create and delete accounts.'), h('ul.access.roster', {}, S.accounts.map(x => { const on = [...app.projects.values()].filter(p => p.people.some(y => y.id === x.id)).map(p => p.name); return h('li', {}, avatar(x.name), h('div', {}, h('b', {}, x.name), h('small', {}, x.email || 'No email yet'), h('small', {}, on.length ? on.join(', ') : 'In no project')), h('div.acts', {}, del({ chat: x.id }, x))); }))),
+    accountForm(again),
+    S.accounts.length > 0 && h('section.sec', {}, h('h3', {}, 'Your team'), h('p', {}, 'Everyone here can start projects, add each other and work in the projects they are in. Only you can create and delete accounts.'), h('ul.access.roster', {}, S.accounts.map(x => { const on = [...app.projects.values()].filter(p => p.people.some(y => y.id === x.id)).map(p => p.name); return h('li', {}, avatar(x.name), h('div', {}, h('b', {}, x.name), h('small', {}, x.email || 'No email yet'), h('small', {}, on.length ? on.join(', ') : 'In no project')), h('div.acts', {}, del({ chat: x.id }, x))); }))),
     rest.length > 0 && h('form.sec', { onsubmit: run(async () => showLink(who.selectedOptions[0].textContent, (await api('team/link', { chat: who.value })).code, 'They choose a new password with it and find everything as it was.')) }, h('h3', {}, 'Someone can’t get in?'), h('p', {}, 'Make them a personal link to choose a new password.'), h('label', { for: 'lost' }, 'Person'), h('div.line', {}, who, h('button.btn.pri', {}, 'Make a link')))];
 }
 function appSettings(main) {
-  const S = app.S, s = S.settings, mine = new Set(S.team.map(m => m.name));
+  const S = app.S, s = S.settings, mine = new Set([S.me.name, ...S.accounts.map(a => a.name)]);
   const key = (which, title, what, steps, url) => {
     const i = h('input', { type: 'password', id: 'k-' + which, autocomplete: 'off', spellcheck: 'false', placeholder: S.keys[which] ? `Saved (${S.keys[which]}). Paste a new one to replace it` : 'Paste the key here' }), err = h('p.note', { role: 'alert' }), b = h('button.btn.pri', {}, 'Save and check');
     return h('form.sec', { onsubmit: async e => { e.preventDefault(); err.textContent = ''; b.disabled = true; b.textContent = 'Checking…'; try { await api('team/key', { which, key: i.value }); await settings(main); toast(title + ' is connected.'); } catch (x) { err.textContent = x.message; b.disabled = false; b.textContent = 'Save and check'; } } },
@@ -111,7 +105,7 @@ function appSettings(main) {
   const area = (id, rows, value) => h('textarea', { id, rows, value }), name = h('input', { id: 's-name', maxlength: 80, value: s.businessName }), about = area('s-about', 3, s.about), words = area('s-words', 5, s.words.join('\n')), others = area('s-people', 3, s.people.filter(p => !mine.has(p)).join('\n')), lines = t => t.value.split('\n');
   const save = patch => run(async () => { const now = app.S.settings; app.S.settings = await api('team/settings', { businessName: now.businessName, about: now.about, words: now.words, ...patch() }); toast('Saved.'); });
   return [
-    h('header.part', {}, h('h2', {}, 'App settings'), h('p', {}, 'Only project managers and the owner see these.')), people(main),
+    h('header.part', {}, h('h2', {}, 'App settings'), h('p', {}, 'Only you, as the owner of the app, see these.')), people(main),
     h('form.sec', { onsubmit: save(() => ({ businessName: name.value, about: about.value, words: lines(words), people: lines(others) })) }, h('h3', {}, 'Your business'),
       h('label', { for: 's-name' }, 'Business name'), name, h('label', { for: 's-about' }, 'What your business does'), about, h('small', {}, 'One or two sentences. It helps with words that have several meanings.'),
       h('label', { for: 's-words' }, 'Names and special words'), words, h('small', {}, 'One per line: people, products, places. Voice messages will spell them right. This adds about 25% to the cost of voice messages.'),
@@ -142,7 +136,7 @@ function welcome(d, group, fresh = !!d.first, typed = '') {
 // Until the app has an owner, it asks whoever signs in on its own computer.
 let notMine = false;
 function owning(d) {
-  door(h('h1', {}, L('Is this your app?', 'Cette application est-elle à vous ?')), h('p', {}, L(`You are signed in as ${d.name}. This app has no owner yet. The owner sees every chat and project, holds the API keys and decides who becomes a project manager.`, `Vous êtes connecté en tant que ${d.name}. Cette application n’a pas encore de propriétaire. Le propriétaire voit toutes les discussions et tous les projets, gère les clés API et choisit les chefs de projet.`)),
+  door(h('h1', {}, L('Is this your app?', 'Cette application est-elle à vous ?')), h('p', {}, L(`You are signed in as ${d.name}. This app has no owner yet. The owner creates everyone’s account, holds the API keys and sees every project.`, `Vous êtes connecté en tant que ${d.name}. Cette application n’a pas encore de propriétaire. Le propriétaire crée les comptes de chacun, gère les clés API et voit tous les projets.`)),
     ask('form', async f => arrived(await api('enter/own', d.own === 'password' ? { password: val(f, 'start') } : {})), [d.own === 'password' && secret('start', L('The password this app was started with', 'Le mot de passe de démarrage de l’application'), true, { required: true })], L('Yes, I’m the owner', 'Oui, je suis le propriétaire')),
     h('button.link', { type: 'button', onclick: () => { notMine = true; begin(); } }, L('No, continue as a member', 'Non, continuer comme membre'))); focusFirst();
 }

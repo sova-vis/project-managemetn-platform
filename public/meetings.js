@@ -13,7 +13,7 @@ const day = ts => { const d = new Date(ts), t = new Date(), y = new Date(); y.se
 const place = { Plaud: L('From Plaud', 'Depuis Plaud'), Zapier: L('From Zapier', 'Depuis Zapier'), Upload: team ? 'Uploaded by hand' : L('Uploaded by you', 'Envoyée à la main'), Link: L('Sent automatically', 'Envoyée automatiquement') }, CONNECT = L('Connect Plaud', 'Connecter Plaud');
 
 // A meeting belongs to a person. It shows in every project they are in, until someone files it under one of them.
-const homes = m => app.projects.has(m.project) ? [m.project] : team ? [...app.projects.values()].filter(p => p.people.some(x => x.id === m.chat) || (m.chat === app.S.me.chat && p.owner?.id === app.S.me.id)).map(p => p.id) : [...app.projects.keys()];
+const homes = m => app.projects.has(m.project) ? [m.project] : team ? [...app.projects.values()].filter(p => m.chat === app.S.me.chat || p.people.some(x => x.id === m.chat)).map(p => p.id) : [...app.projects.keys()];
 const within = (m, p) => { const h = homes(m); return p === 'none' ? !h.length : h.includes(p); }, here = () => all.filter(m => within(m, pid));
 export const unseen = p => all.filter(m => !m.seen && within(m, p)).length;
 export const loose = () => all.some(m => !homes(m).length);

@@ -12,14 +12,14 @@ export const TABS = [['tickets', L('Tickets', 'Tickets'), ICON.ticket], ['messag
 const YOURS = L('Your projects', 'Vos projets'), NEW = L('New project', 'Nouveau projet'), LOOSE = L('Without a project', 'Sans projet'), PRIVATE = L('Private messages', 'Messages privés');
 export const mono = p => h('span.mono' + (p ? '.k' + p.color : '.none'), { 'aria-hidden': 'true' }, p ? [...p.name.trim()][0]?.toUpperCase() ?? '?' : ICON.ticket());
 const chatOf = id => app.S.chats.find(c => c.id === id), ours = id => [...app.projects.values()].some(p => p.chat === id);
-// The managers' own place: tickets in no project, and meetings of people who are in none.
+// The owner's own place: tickets in no project, and meetings of people who are in none.
 export const loose = () => team && ([...app.tickets.values()].some(x => !x.project) || meetings.loose());
 
 // What is new in a project, tab by tab.
 function news(p) {
   const tickets = [...app.tickets.values()].filter(x => x.project === p.id), topics = [...app.topics.values()].filter(q => q.project === p.id), open = tickets.filter(x => x.status !== 'done'), late = open.filter(x => x.due && x.due < localDay()).length;
   const n = { tickets: tickets.filter(x => x.unread).length, messages: chatOf(p.chat)?.unread ?? 0, meetings: meetings.unseen(p.id), questions: topics.filter(q => q.unread).length, files: 0 };
-  return { ...n, all: n.tickets + n.messages + n.meetings + n.questions, waiting: topics.filter(q => q.waiting === ctx.side).length, total: tickets.length, open: open.length, late };
+  return { ...n, all: n.tickets + n.messages + n.meetings + n.questions, waiting: topics.filter(q => q.kind === 'question' && ['open', 'review'].includes(q.status)).length, total: tickets.length, open: open.length, late };
 }
 const privates = () => app.S.chats.filter(c => !ours(c.id) && (c.last || c.unread || c.kind === 'group' || c.kind === 'pair')).sort((a, b) => (b.last?.ts ?? b.created) - (a.last?.ts ?? a.created));
 export const unread = () => [...app.projects.values()].reduce((n, p) => n + news(p).all, 0) + privates().reduce((n, c) => n + (c.unread || 0), 0);
@@ -60,11 +60,11 @@ function switcher(anchor, place) {
     if (!p.isConnected) { open = null; return; } const at = here(), tab = place === 'projects' && TABS.some(x => x[0] === at.tab) ? at.tab : 'tickets', mine = privates(), some = all ? mine : mine.slice(0, 4), me = app.S.me, top = p.scrollTop;
     fill(box, h('h2.eyebrow', {}, YOURS),
       [...app.projects.values()].map(x => { const n = news(x), sub = !n.total ? L('No tickets yet', 'Aucun ticket') : !n.open ? L('All done', 'Tout est terminé') : L(`${n.open} open`, `${n.open} en cours`) + (n.late ? L(`, ${n.late} late`, `, ${n.late} en retard`) : ''); return row(mono(x), x.name, sub, n.all, place === 'projects' && at.where === x.id, go(`projects/${x.id}/${tab}`)); }),
-      loose() && row(mono(null), LOOSE, L('Tickets and meetings only managers see', ''), 0, place === 'projects' && at.where === 'none', go('projects/none/tickets')),
+      loose() && row(mono(null), LOOSE, 'Tickets and meetings in no project', 0, place === 'projects' && at.where === 'none', go('projects/none/tickets')),
       h('button.srow.fresh-one', { type: 'button', onclick: act(() => app.projects.size ? app.newProject() : app.go('start')) }, h('span.mono.dashed', {}, ICON.plus()), h('b', {}, NEW)),
       h('div.shead', {}, h('h2.eyebrow', {}, PRIVATE), h('button.ic', { type: 'button', 'aria-label': L('New message', 'Nouveau message'), title: L('New message', 'Nouveau message'), onclick: act(newMessage) }, ICON.plus())),
       some.map(c => row(avatar(chatName(c), c.kind === 'group' ? 'group' : ''), chatName(c), preview(c), c.unread, false, go('chat/' + c.id))), mine.length > some.length && h('button.link.all', { type: 'button', onclick: () => { all = true; draw(); } }, L(`Show all ${mine.length}`, `Tout afficher (${mine.length})`)),
-      h('div.sme', {}, avatar(me.name), h('span.two-lines', {}, h('b', {}, me.name), h('small', {}, team ? (me.full ? ROLES.owner : ROLES.manager) : app.roleOf(me.id))),
+      h('div.sme', {}, avatar(me.name), h('span.two-lines', {}, h('b', {}, me.name), h('small', {}, team ? ROLES.owner : ROLES.team)),
         h('button.ic', { type: 'button', 'aria-label': t.settings, title: t.settings, onclick: go('settings') }, ICON.gear()), me.password && h('button.ic', { type: 'button', 'aria-label': L('Sign out', 'Se déconnecter'), title: L('Sign out', 'Se déconnecter'), onclick: act(run(app.signOut)) }, ICON.out()))); p.scrollTop = top;
   };
   open = draw; draw(); p.put(); p.querySelector('[aria-current], .srow')?.focus({ focusVisible: false });
@@ -75,14 +75,12 @@ export function firstPage() {
   let color = freeColor(); const name = h('input', { id: 'first-name', maxlength: 60, required: true, autocomplete: 'off', placeholder: L('Harbour website', 'Site du port'), oninput: () => paint() }), err = h('p.note', { role: 'alert' }), b = h('button.btn.pri.big', {}, L('Create project', 'Créer le projet'));
   const word = h('b'), tile = h('span.mono'), mini = h('div.mini-window', { 'aria-hidden': 'true' }, h('div.mini-top', {}, tile, word, avatar(app.S.me.name, 's')), h('div.mini-tabs', {}, TABS.map(([, n], i) => h('span' + (i ? '' : '.on'), {}, n))), h('div.mini-board', {}, ['planned', 'progress', 'review', 'done'].map(s => h('div', {}, h('i.blob.' + s), h('span'), h('span')))));
   const paint = () => { const v = name.value.trim(); word.textContent = v || L('Your project', 'Votre projet'); tile.className = 'mono k' + color; tile.textContent = ([...v][0] ?? L('Y', 'V')).toUpperCase(); };
-  const link = h('input', { id: 'first-link', type: 'text', autocomplete: 'off', placeholder: location.origin + '/?p=…' }), bad = h('p.note', { role: 'alert' });
-  const join = h('form.joinbox', { hidden: true, onsubmit: e => { e.preventDefault(); const m = /[?&]([pgk])=([\w-]+)/.exec(link.value); if (!m) { bad.textContent = L('That is not an invitation link. It looks like the example in the box.', 'Ce n’est pas un lien d’invitation. Il ressemble à l’exemple dans le champ.'); return link.focus(); } location.href = `/?${m[1]}=${m[2]}`; } }, h('label', { for: 'first-link' }, L('Paste the link you were sent', 'Collez le lien que vous avez reçu')), h('div.line', {}, link, h('button.btn', {}, L('Join', 'Rejoindre'))), bad);
-  const have = h('button.link', { type: 'button', 'aria-expanded': 'false', onclick: () => { join.hidden = !join.hidden; have.setAttribute('aria-expanded', String(!join.hidden)); if (!join.hidden) link.focus(); } }, L('I have an invitation link', 'J’ai un lien d’invitation')), colour = L('Colour', 'Couleur');
+  const colour = L('Colour', 'Couleur');
   const form = h('form.first-form', { onsubmit: async e => {
     e.preventDefault(); if (!name.value.trim()) return name.focus(); if (b.disabled) return; b.disabled = true; err.textContent = '';
     try { const out = await call('project', { name: name.value, color, about: '' }); await app.refresh(); await app.reloadWork(); app.go(`projects/${out.id}/tickets`); toast(L('Your project is ready. Who works on it with you?', 'Votre projet est prêt. Qui y travaille avec vous ?'), () => app.peopleWindow(out.id), L('Add people', 'Ajouter des personnes')); }
     catch (x) { if (x.status === 401) return app.begin(); err.textContent = explain(x); b.disabled = false; }
   } }, h('h1.display', {}, L(`Welcome, ${app.S.me.name.split(' ')[0]}. `, `Bienvenue, ${app.S.me.name.split(' ')[0]}. `), h('b', {}, L('Start your first project.', 'Créez votre premier projet.'))),
-    h('div', {}, h('label', { for: 'first-name' }, L('Project name', 'Nom du projet')), name), h('div', {}, h('div.lab', {}, colour), h('div.colors', { role: 'radiogroup', 'aria-label': colour }, Array.from({ length: COLORS }, (_, n) => h('label.k' + n, {}, h('input', { type: 'radio', name: 'first-color', checked: n === color, 'aria-label': `${colour} ${n + 1}`, onchange: () => { color = n; paint(); } }), h('i'))))), err, h('div.line.go-row', {}, b, have));
-  paint(); const page = h('div.first.view', {}, h('div.first-in', {}, h('div', {}, form, join), mini)); setTimeout(() => name.isConnected && matchMedia('(hover: hover)').matches && name.focus()); return page;
+    h('div', {}, h('label', { for: 'first-name' }, L('Project name', 'Nom du projet')), name), h('div', {}, h('div.lab', {}, colour), h('div.colors', { role: 'radiogroup', 'aria-label': colour }, Array.from({ length: COLORS }, (_, n) => h('label.k' + n, {}, h('input', { type: 'radio', name: 'first-color', checked: n === color, 'aria-label': `${colour} ${n + 1}`, onchange: () => { color = n; paint(); } }), h('i'))))), err, h('div.line.go-row', {}, b), h('p.soft', {}, L('Joining a project someone else started? Ask anyone in it to add you. It opens here by itself.', 'Vous rejoignez un projet existant ? Demandez à une personne du projet de vous ajouter. Il s’ouvrira ici tout seul.')));
+  paint(); const page = h('div.first.view', {}, h('div.first-in', {}, h('div', {}, form), mini)); setTimeout(() => name.isConnected && matchMedia('(hover: hover)').matches && name.focus()); return page;
 }

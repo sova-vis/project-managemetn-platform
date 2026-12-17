@@ -1,4 +1,4 @@
-// For members, and for managers with their own Plaud: sending in their meetings, by itself through Zapier or by hand.
+// For everyone with their own Plaud: sending in their meetings, by itself through Zapier or by hand.
 import { h, api, ICON, clock } from './shared.js';
 import { dialog, shutButton } from './ui.js';
 import { lang, side, team } from './lang.js';
@@ -17,7 +17,7 @@ const EN = {
 };
 let refresh = null;
 export const shareChanged = () => refresh?.();
-// project: where a file added by hand goes. chat: a manager's own place for meetings.
+// project: where a file added by hand goes. chat: the owner's own place for meetings.
 export function share(project, chat) {
   const T = lang === 'fr' ? FR : EN;
   const when = ts => new Date(ts).toLocaleDateString(lang, { day: 'numeric', month: 'long' }) + ', ' + clock(ts), state = h('p.state', { role: 'status' }), url = h('input', { readonly: true, id: 'm-url', 'aria-label': T.address, onfocus: e => e.target.select() }), note = h('p.soft', { role: 'status' });
