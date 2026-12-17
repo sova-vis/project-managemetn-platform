@@ -52,6 +52,9 @@ GIVING SOMEONE ACCESS TO EVERYTHING
   the same email and password, and then has the app settings too.
 - Take it back in Settings, under "Who runs the app". Whoever gave the access can do that, and so can the owner of the app.
   The person becomes a member again and keeps the projects they were added to.
+- Delete an account: only the owner of the app can, in Settings, next to the person's name. They are signed out and taken out of every
+  project and group, and projects they own go to the owner. Their tickets, comments, files and messages stay, with their name. Meetings not
+  filed under a project are deleted too. It can't be undone, but the same email can sign up again. An owner can't be deleted.
 - The eye in a password box shows what you typed.
 - Forgot a password: make a personal link in Settings. It works once, for 7 days.
 

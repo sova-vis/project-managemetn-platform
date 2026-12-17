@@ -121,4 +121,5 @@ export async function ticketWindow(id, closed) {
 }
 
 // A short question before something a client would notice.
-export function sure(title, text, yes, act) { const d = dialog('box', title, [h('div.top', {}, h('h2', {}, title)), h('div.mid', {}, h('p', {}, text)), h('div.end', {}, h('button.btn', { type: 'button', onclick: () => d.shut() }, T.cancel), h('button.btn.pri', { type: 'button', onclick: () => { d.shut(); act(); } }, yes))]); d.classList.add('ask-first'); d.querySelector('.btn.pri').focus(); }
+// grave: it can't be undone, so the button is red and Enter doesn't press it.
+export function sure(title, text, yes, act, grave) { const d = dialog('box', title, [h('div.top', {}, h('h2', {}, title)), h('div.mid', {}, h('p', {}, text)), h('div.end', {}, h('button.btn', { type: 'button', onclick: () => d.shut() }, T.cancel), h('button.btn.' + (grave ? 'grave' : 'pri'), { type: 'button', onclick: () => { d.shut(); act(); } }, yes))]); d.classList.add('ask-first'); d.querySelector(grave ? '.end .btn' : '.btn.pri').focus(); }
