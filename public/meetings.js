@@ -4,35 +4,40 @@ import { app, toast, failed, run, dialog, shutButton, copy } from './ui.js';
 import { side, team, lang, locale, L, t as T, tongue as tongueOf } from './lang.js';
 import { newTicket } from './ticket.js';
 import { share, shareChanged } from './sharing.js';
+import { panel, many, SUGGESTIONS } from './ideas.js';
+import { call } from './talk.js';
 
-let all = [], el = null, openId = null, full = null, tab = 'summary', original = !team && lang === 'fr', q = '', asked = 0;
+let box = null, all = [], el = null, openId = null, full = null, tab = 'summary', original = !team && lang === 'fr', q = '', asked = 0;
 const at = m => m.held ?? m.ts, MEETING = L('Meeting', 'Réunion'), name = m => (lang === 'en' && m.titleEn) || m.title || MEETING;
 const day = ts => { const d = new Date(ts), t = new Date(), y = new Date(); y.setDate(y.getDate() - 1); return d.toDateString() === t.toDateString() ? T.today : d.toDateString() === y.toDateString() ? T.yesterday : d.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long', ...(d.getFullYear() !== t.getFullYear() && { year: 'numeric' }) }); };
-const place = { Plaud: L('From Plaud', 'Depuis Plaud'), Zapier: L('From Zapier', 'Depuis Zapier'), Upload: team ? 'Uploaded by the client' : L('Uploaded by you', 'Envoyée à la main'), Link: L('Sent automatically', 'Envoyée automatiquement') }, CONNECT = L('Connect Plaud', 'Connecter Plaud');
+const place = { Plaud: L('From Plaud', 'Depuis Plaud'), Zapier: L('From Zapier', 'Depuis Zapier'), Upload: team ? 'Uploaded by hand' : L('Uploaded by you', 'Envoyée à la main'), Link: L('Sent automatically', 'Envoyée automatiquement') }, CONNECT = L('Connect Plaud', 'Connecter Plaud');
 
 export const unseen = () => all.filter(m => !m.seen).length;
-export async function reload() { all = await api(side + '/meetings'); shareChanged(); list(); app.meetingsChanged?.(); if (openId) await fetchFull(openId).catch(() => {}); else if (el && !full) blank(); }
+// The suggestions of a meeting are ready: say so, wherever you are.
+const found = (old, m) => { if (old?.ideasState === 'working' && m.ideasState === 'done' && m.ideas && !(openId === m.id && tab === 'ideas')) toast(L(`${many(m.ideas)} from “${name(m)}”`, `${many(m.ideas)} tirées de « ${name(m)} »`), () => app.go(`meetings/${m.id}/ideas`), L('See', 'Voir')); };
+export const touched = () => { if (full?.ideas?.some(i => i.waits)) fetchFull(openId).catch(() => {}); };       // a translation came in
+export async function reload() { const was = new Map(all.map(m => [m.id, m])); all = await api(side + '/meetings'); if (!team) for (const m of all) found(was.get(m.id), m); shareChanged(); list(); app.meetingsChanged?.(); if (openId) await fetchFull(openId).catch(() => {}); else if (el && !full) blank(); }
 export function arrive(m) {
   const old = all.find(x => x.id === m.id); all = all.filter(x => x.id !== m.id);
-  if (!m.gone) { all.push(m); all.sort((a, b) => at(b) - at(a) || b.id - a.id); if (!old && !m.seen) toast(`New meeting from ${m.name}`, () => app.go('meetings/' + m.id), 'Open'); }
+  if (!m.gone) { all.push(m); all.sort((a, b) => at(b) - at(a) || b.id - a.id); if (!old && !m.seen) toast(`New meeting from ${m.name}`, () => app.go('meetings/' + m.id), 'Open'); else found(old, m); }
   list(); app.meetingsChanged?.(); if (m.id === openId && !m.gone) fetchFull(m.id).catch(() => {}); else if (el && !openId) blank();
 }
 
 /* ---------- the list ---------- */
-export function view(id) {
+export function view(id, part) {
   if (el) el.classList.toggle('one', !!id); else el = h('div.inbox.meetings' + (id ? '.one' : ''), {}, h('section.side', { 'aria-label': T.meetings },
     h('header.bar', {}, h('h1', {}, T.meetings), h('button.ic', { type: 'button', 'aria-label': CONNECT, title: CONNECT, onclick: () => connect() }, ICON.link())),
     h('div.find', {}, ICON.search(), h('input', { type: 'search', placeholder: L('Search meetings', 'Chercher une réunion'), 'aria-label': L('Search meetings', 'Chercher une réunion'), value: q, oninput: e => { q = e.target.value.trim().toLowerCase(); list(); } })), h('div.mlist')), h('section.thread', { 'aria-label': MEETING }));
-  openId = null; full = null; list(); if (id) open(Number(id)); else blank(); return el;
+  if (id && Number(id) === openId && full) { if (part === 'ideas') { tab = 'ideas'; draw(false); } return el; } openId = null; full = null; list(); if (id) open(Number(id), part); else blank(); return el;
 }
-export const leave = () => { el = null; openId = null; full = null; };
+export const leave = () => { el = null; box = null; openId = null; full = null; };
 function list() {
   const box = el?.querySelector('.mlist'); if (!box) return; let last = '';
   const top = box.scrollTop, hits = all.filter(m => !q || [m.title, m.titleEn, m.name, m.peek].join(' ').toLowerCase().includes(q));
   box.replaceChildren(...(hits.length ? hits.flatMap(m => {
-    const d = day(at(m)), doing = !team ? '' : m.state === 'summary' ? ' · Translating…' : m.state === 'files' ? ' · Fetching the file…' : '';
+    const d = day(at(m)), doing = team && m.state === 'summary' ? ' · Translating…' : team && m.state === 'files' ? ' · Fetching the file…' : m.ideas ? ' · ' + many(m.ideas) : '';
     const row = h('button.c' + (m.seen ? '' : '.new'), { type: 'button', 'aria-current': m.id === openId && 'true', onclick: () => app.go('meetings/' + m.id) }, team ? avatar(m.name) : h('span.av.file', {}, ICON.note()),
-      h('span', {}, h('span.a', {}, h('b', { dir: 'auto' }, name(m)), h('time', {}, clock(at(m)))), h('span.p', {}, h('span', { dir: 'auto' }, team ? m.name + doing : place[m.source] ?? m.source), !m.seen && h('i.newdot', { 'aria-label': T.fresh }))));
+      h('span', {}, h('span.a', {}, h('b', { dir: 'auto' }, name(m)), h('time', {}, clock(at(m)))), h('span.p', {}, h('span', { dir: 'auto' }, (team ? m.name : place[m.source] ?? m.source) + doing), !m.seen && h('i.newdot', { 'aria-label': T.fresh }))));
     if (d === last) return [row]; last = d; return [h('p.when', {}, d), row];
   }) : [h('p.none', {}, q ? L('No meeting matches that.', 'Aucune réunion trouvée.') : team ? 'Meetings appear here as soon as someone’s Plaud sends them.' : L('Your meetings appear here as soon as Plaud sends them.', 'Vos réunions apparaissent ici dès que Plaud les envoie.'))])); box.scrollTop = top;
 }
@@ -42,17 +47,18 @@ function blank() {
 }
 
 /* ---------- one meeting ---------- */
-async function open(id) {
+async function open(id, part) {
   openId = id; original = !team && lang === 'fr'; const n = ++asked; list();
   try {
-    const m = await api(side + '/meeting?id=' + id); if (n !== asked || openId !== id) return; if (m.gone) return app.go('meetings');
-    full = m; tab = m.hasSummary || !m.hasTranscript ? 'summary' : 'transcript'; draw(); if (team && !m.seen) await api('team/meeting/seen', { id });
+    const m = await call('meeting?id=' + id); if (n !== asked || openId !== id) return; if (m.gone) return app.go('meetings');
+    full = m; tab = part === 'ideas' ? 'ideas' : m.hasSummary || !m.hasTranscript ? 'summary' : 'transcript'; draw(); if (team && !m.seen) await api('team/meeting/seen', { id });
   } catch (e) { if (e.status === 404) app.go('meetings'); else failed(e); }
 }
-async function fetchFull(id) { const m = await api(side + '/meeting?id=' + id); if (openId === id && el) { full = m; draw(); } }
+async function fetchFull(id) { const m = await call('meeting?id=' + id); if (openId === id && el) { full = m; draw(); } }
 
 function draw(keepPlace = true) {
-  const m = full, foreign = !['en', 'none'].includes(m.lang), away = foreign && !original, top = keepPlace ? el.querySelector('.read')?.scrollTop ?? 0 : 0, focus = document.activeElement?.dataset?.f;
+  const m = full, shown = el.querySelector('.ideas'); if (tab === 'ideas' && keepPlace && shown && shown === box && box.of === m.id) { box.update(m); const n = el.querySelector('[data-f=ideas] .badge'); n.hidden = !m.ideas.some(i => i.state === 'new'); n.textContent = m.ideas.filter(i => i.state === 'new').length; return; }       // someone may be typing there
+  const news = m.ideas.filter(i => i.state === 'new').length, foreign = !['en', 'none'].includes(m.lang), away = foreign && !original, top = keepPlace ? el.querySelector('.read')?.scrollTop ?? 0 : 0, focus = document.activeElement?.dataset?.f;
   const part = (key, label) => h('button', { type: 'button', 'data-f': key, 'aria-pressed': String(tab === key), onclick: () => { tab = key; draw(false); } }, label);
   const tongue = (v, label) => h('button', { type: 'button', 'data-f': 'lang' + v, 'aria-pressed': String(original === v), onclick: () => { original = v; draw(); } }, label);
   const remove = run(async () => { await api('team/meeting/delete', { id: m.id }); app.go('meetings'); toast('Meeting deleted.', run(() => api('team/meeting/delete', { id: m.id, undo: true })), 'Undo'); });
@@ -63,10 +69,10 @@ function draw(keepPlace = true) {
       h('button.btn', { type: 'button', onclick: makeTicket, 'aria-label': T.newTicket }, ICON.ticket(), h('span.word', {}, T.newTicket)),
       team && h('button.ic', { type: 'button', 'aria-label': 'Delete meeting', title: 'Delete meeting', onclick: remove }, ICON.trash())),
     h('div.read', { tabindex: 0 }, h('article', {}, h('p.meta', {}, `${day(at(m))}, ${clock(at(m))}`), h('h1', { dir: 'auto' }, away ? m.titleEn || m.title || MEETING : m.title || MEETING),
-      h('div.choose', {}, h('div.seg', { role: 'group', 'aria-label': L('Part', 'Partie') }, (m.hasSummary || !m.hasTranscript) && part('summary', L('Summary', 'Résumé')), m.hasTranscript && part('transcript', L('Transcript', 'Transcription'))), h('span.gap'),
-        foreign && (m.hasSummary || m.hasTranscript) && h('div.seg', { role: 'group', 'aria-label': L('Language', 'Langue') }, ...[tongue(false, tongueOf('en')), tongue(true, tongueOf(m.lang))][lang === 'fr' ? 'reverse' : 'slice']())),
-      team && m.state === 'failed' && h('p.trouble', {}, m.error + ' ', h('button.link', { type: 'button', onclick: again }, 'Try again')), tab === 'summary' ? summary(m, away) : transcript(m, away),
-      m.rest?.length > 0 && h('details.rest', {}, h('summary', {}, 'Other details that came with it'), h('dl', {}, m.rest.map(([k, v]) => [h('dt', {}, k.replaceAll('_', ' ')), h('dd', { dir: 'auto' }, v)]))))));
+      h('div.choose', {}, h('div.seg', { role: 'group', 'aria-label': L('Part', 'Partie') }, (m.hasSummary || !m.hasTranscript) && part('summary', L('Summary', 'Résumé')), m.hasTranscript && part('transcript', L('Transcript', 'Transcription')), (m.hasSummary || m.hasTranscript) && part('ideas', [SUGGESTIONS, h('i.badge', { hidden: !news }, news)])), h('span.gap'),
+        foreign && tab !== 'ideas' && (m.hasSummary || m.hasTranscript) && h('div.seg', { role: 'group', 'aria-label': L('Language', 'Langue') }, ...[tongue(false, tongueOf('en')), tongue(true, tongueOf(m.lang))][lang === 'fr' ? 'reverse' : 'slice']())),
+      team && m.state === 'failed' && h('p.trouble', {}, m.error + ' ', h('button.link', { type: 'button', onclick: again }, 'Try again')), tab === 'ideas' ? box = panel(m) : tab === 'summary' ? summary(m, away) : transcript(m, away),
+      tab !== 'ideas' && m.rest?.length > 0 && h('details.rest', {}, h('summary', {}, 'Other details that came with it'), h('dl', {}, m.rest.map(([k, v]) => [h('dt', {}, k.replaceAll('_', ' ')), h('dd', { dir: 'auto' }, v)]))))));
   el.querySelector('.read').scrollTop = top; if (focus) el.querySelector(`[data-f="${focus}"]`)?.focus({ preventScroll: true });
 }
 const NOT_YET = L('Not translated into English yet. You can read the original.', 'Pas encore traduit en anglais. Vous pouvez lire l’original.');

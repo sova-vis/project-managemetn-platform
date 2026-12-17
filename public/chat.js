@@ -30,20 +30,21 @@ function bubble(m, cont) {
   };
   // Towards your own language. If it is in your language already, towards the other one.
   const target = real(spoken) && spoken === lang ? otherLang(lang) : lang, translated = real(o.lang) && o.lang !== m.lang && !!textIn(m, o.lang), shows = translated ? o.lang : m.lang;
-  const step = (label, icon, act, busy) => o.wait ? h('span.turn.wait', { role: 'status' }, h('i.spin'), busy) : h('button.turn', { type: 'button', onclick: act }, icon(), label);
-  const choices = () => swap(shows, [m.lang, real(m.lang) ? otherLang(m.lang) : target].map(l => [l, tongue(l)]), l => set({ lang: l }), L('Language', 'Langue'));
+  // Every message goes both ways, whoever wrote it: French into English and English into French.
   const translate = () => need({ lang: target, text: true }, target !== m.lang && !!textIn(m, target));
+  const step = (label, icon, act, busy, cls) => o.wait ? h('span.turn.wait', { role: 'status' }, h('i.spin'), busy) : h('button.turn' + (cls || ''), { type: 'button', ...(act === translate && { title: into(target) }), onclick: act }, icon(), label);
+  const choices = () => swap(shows, (real(m.lang) ? [m.lang, otherLang(m.lang)] : [m.lang, lang, otherLang(lang)]).map(l => [l, tongue(l)]), l => l === m.lang || textIn(m, l) ? set({ lang: l }) : need({ lang: l, text: true }), L('Language', 'Langue'));
   let body = null, foot = null;
   if (voice) {
     if (m.state === 'done' && !m.body) foot = h('span.turn.wait', {}, L('No words heard', 'Aucune parole entendue'));
     else if (!o.text || !m.body) foot = step(L('Transcribe', 'Transcrire'), ICON.text, () => need({ text: true }, !!m.body), L('Transcribing…', 'Transcription…'));
     else {
       body = h('p.said', { dir: 'auto', lang: shows }, translated ? textIn(m, o.lang) : m.body);
-      foot = [o.lang && !o.wait ? choices() : m.lang !== 'none' && step(into(target), ICON.globe, translate, L('Translating…', 'Traduction…')), h('button.turn.quiet', { type: 'button', onclick: () => set({ text: false }) }, L('Hide text', 'Masquer le texte'))];
+      foot = [o.lang && !o.wait ? choices() : m.lang !== 'none' && step(L('Translate', 'Traduire'), ICON.globe, translate, L('Translating…', 'Traduction…')), h('button.turn.quiet', { type: 'button', onclick: () => set({ text: false }) }, L('Hide text', 'Masquer le texte'))];
     }
   } else {
     body = h('p', { dir: 'auto', lang: shows }, translated ? textIn(m, o.lang) : m.body);
-    if (o.lang && !o.wait && m.lang) foot = choices(); else if (spoken && spoken !== 'none' && spoken !== lang) foot = step(L('Translate', 'Traduire'), ICON.globe, translate, L('Translating…', 'Traduction…'));
+    if (o.lang && !o.wait && m.lang === 'none') foot = h('span.turn.wait', {}, L('Nothing to translate', 'Rien à traduire')); else if (o.lang && !o.wait && m.lang) foot = choices(); else if (spoken !== 'none' && /\p{L}{2}/u.test(m.body)) foot = step(L('Translate', 'Traduire'), ICON.globe, translate, L('Translating…', 'Traduction…'), spoken === lang && '.quiet');
   }
   const best = textIn(m, lang) || m.body, label = L('Make a ticket from this message', 'Créer un ticket à partir de ce message'), make = best && h('button.ic', { type: 'button', 'aria-label': label, title: label, onclick: () => newTicket({ title: brief(best), details: best.length > brief(best).length + 1 ? best : '', chat: m.chat, message: m.id }) }, ICON.ticket());
   const name = chatOf(m.chat)?.kind === 'pair' ? '' : m.name || (!mine && m.who === 'team' && chatOf(m.chat)?.kind === 'group' ? app.S.settings.businessName || t.us : '');
@@ -125,22 +126,22 @@ function composer(chat) {
     record: L('Record a voice message', 'Enregistrer un message vocal'), listening: L('Recording. Speak in English or French', 'Enregistrement…'), cancel: t.cancel, finish: L('Done', 'Terminer'), short: L('That was too short. Speak, then press Done.', 'Enregistrement trop court. Parlez, puis appuyez sur Terminer.'),
     blocked: L('The microphone is blocked. Allow it for this page in your browser, then try again.', 'Le micro est bloqué. Autorisez-le pour cette page dans votre navigateur, puis réessayez.'), unsupported: L('This browser cannot record. Use a current Chrome, Edge, Firefox or Safari.', 'Ce navigateur ne permet pas d’enregistrer. Utilisez une version récente de Chrome, Edge, Firefox ou Safari.')
   };
-  /* Files: a voice note becomes a draft, text goes into the box. The team can also keep something the client sent elsewhere. */
+  /* Files: a voice note becomes a draft, text goes into the box. The managers can also keep something a person sent elsewhere. */
   const WRONG = { type: L('is not audio or a .txt file.', 'n’est ni un fichier audio ni un fichier .txt.'), big: L('is larger than 15 MB.', 'dépasse 15 Mo.'), empty: L('is empty.', 'est vide.'), long: L('is too long. Messages can be up to 4,000 characters.', 'est trop long (4 000 caractères au maximum).') };
   const wrong = (f, e) => `${f.name} ${WRONG[e.message] ?? L('could not be read.', 'n’a pas pu être lu.')}`;
   const intoDraft = i => { if (i.blob) return hold(i.blob, i.seconds); drop(); const a = d.typed; Object.assign(a, { src: [a.src.trim(), i.text].filter(Boolean).join('\n').slice(0, 4000), tr: null, lang: null, show: 'src' }); paint(); box.focus(); };
   const adder = team ? elsewhere(chat, { wrong, intoDraft, focus: () => box.focus() }) : null;
-  const take = async list => { if (form.classList.contains('recording')) return; if (adder) return adder.take(list); note.textContent = ''; for (const f of list.slice(0, 1)) try { intoDraft(await readFile(f)); } catch (e) { note.textContent = wrong(f, e); } };
+  const take = async list => { if (form.classList.contains('recording')) return; if (adder) return adder.take(list); note.textContent = ''; for (const f of list.slice(0, 1)) try { intoDraft(await readFile(f)); if (list.length > 1) note.textContent = L('One file at a time. The first one is ready to send.', 'Un fichier à la fois. Le premier est prêt à être envoyé.'); } catch (e) { note.textContent = wrong(f, e); } };
   const attach = L(team ? 'Add a voice note or text' : 'Attach a voice note or text', 'Joindre un message vocal ou un texte'), clip = h('button.ic', { type: 'button', 'aria-label': attach, title: attach, onclick: team ? () => adder.toggle() : chooser(take) }, ICON.clip());
   const form = h('form.say', { onsubmit: e => { e.preventDefault(); submit(); } }), rec = recorder({ text: talk, done: hold, fail: x => { note.textContent = x; }, busy: on => { note.textContent = ''; form.classList.toggle('recording', on); } });
   form.take = take; pad.append(note, sound, top, box, hints, h('div.line.tools', {}, clip, rec, stepB, h('span.gap'), will, send)); form.append(adder?.node ?? '', pad); form.leave = () => { tries++; rec.cancel(); };
   if (d.voice) card(); queueMicrotask(paint); return form;
 }
-// Something the client sent outside this chat, such as a WhatsApp voice note. Only project managers see it here.
+// Something a person sent outside this chat, such as a WhatsApp voice note. Only project managers see it here.
 function elsewhere(chat, { wrong, intoDraft, focus }) {
-  const group = chatOf(chat)?.kind === 'group', name = chatOf(chat)?.name ?? 'the client', add = h('section.add', { hidden: true, 'aria-label': 'Add a voice note or text' }); let items = [], pasteKey = nonce();
+  const group = chatOf(chat)?.kind === 'group', name = chatOf(chat)?.name ?? 'them', add = h('section.add', { hidden: true, 'aria-label': 'Add a voice note or text' }); let items = [], pasteKey = nonce();
   const pasted = h('textarea', { id: 'paste', rows: 2, maxlength: 4000, dir: 'auto', placeholder: 'Or paste text here', 'aria-label': 'Text to add', oninput: () => { grow(pasted); ready(); } }), files = h('div.files'), bad = h('p.note', { role: 'alert' });
-  const author = group && h('select', { id: 'add-from', 'aria-label': 'Who it is from' }), theirs = h('button.btn.pri', { type: 'button' }, group ? 'Add' : `From ${name}`), ours = h('button.btn', { type: 'button' }, 'From us');
+  const author = group && h('select', { id: 'add-from', 'aria-label': 'Who it is from' }), theirs = h('button.btn.pri', { type: 'button' }, group ? 'Add' : `From ${name}`), ours = h('button.btn', { type: 'button' }, 'From me');
   const names = () => { if (!group) return; const was = author.value, people = chatOf(chat)?.people ?? []; fill(author, people.map(p => h('option', { value: p.id }, 'From ' + p.name))); if (people.some(p => p.id === was)) author.value = was; author.hidden = theirs.hidden = !people.length; };
   const ready = () => { theirs.disabled = !items.length && !pasted.value.trim(); ours.disabled = theirs.disabled || items.length + !!pasted.value.trim() > 1; };
   const shut = () => { add.hidden = true; items = []; pasted.value = bad.textContent = ''; files.replaceChildren(); };
@@ -156,7 +157,7 @@ function elsewhere(chat, { wrong, intoDraft, focus }) {
   });
   ours.onclick = () => { const i = items[0] ?? { text: pasted.value.trim() }; shut(); intoDraft(i); };
   add.append(h('div.head', {}, h('b', {}, 'Add a voice note or text'), h('button.link', { type: 'button', onclick: () => { shut(); focus(); } }, 'Cancel')), h('div.line', {}, h('button.btn', { type: 'button', onclick: chooser(take) }, 'Choose files'), h('small', {}, 'Voice notes (also from WhatsApp) or .txt')), files, pasted, bad,
-    h('p', {}, 'Who is it from?'), h('div.line', {}, author, theirs, ours), h('small', {}, `From ${group ? 'a client' : name}: it is kept in this chat and only project managers see it. From us: it goes into your message, so you can send it as it is, in English or in French.`));
+    h('p', {}, 'Who is it from?'), h('div.line', {}, author, theirs, ours), h('small', {}, `From ${group ? 'someone else' : name}: it is kept in this chat and only project managers see it. From me: it goes into your message, so you can transcribe it, translate it and send it as voice, in English or in French.`));
   return { node: add, take, toggle: () => { if (!add.hidden) return shut(); add.hidden = false; show(); add.querySelector('.btn').focus(); } };
 }
 
@@ -164,7 +165,7 @@ function elsewhere(chat, { wrong, intoDraft, focus }) {
 const header = h('header.bar');
 export function drawHeader() {
   const c = chatOf(current); if (!c) return; const open = [...app.tickets.values()].filter(x => x.chat === c.id && x.status !== 'done'), n = open.length, make = () => newTicket({ chat: c.id });
-  const inside = [avatar(chatName(c), c.kind === 'group' ? 'group' : ''), h('div', {}, h('h2', {}, chatName(c)), h('small', {}, c.kind === 'group' ? (c.people.length ? c.people.map(p => p.name).join(', ') : L('Nobody has joined yet', 'Personne pour l’instant')) : c.kind === 'pair' ? L('Only the two of you read this', 'Vous êtes seuls à lire cette discussion') : team ? (c.moved ? 'Project manager now. These are their messages from before' : app.roleOf(c.id)) : L('We reply here', 'Nous vous répondons ici')))];
+  const inside = [avatar(chatName(c), c.kind === 'group' ? 'group' : ''), h('div', {}, h('h2', {}, chatName(c)), h('small', {}, c.kind === 'group' ? (c.people.length ? c.people.map(p => p.name).join(', ') : L('Nobody has joined yet', 'Personne pour l’instant')) : c.kind === 'pair' ? L('Only the two of you read this', 'Vous êtes seuls à lire cette discussion') : team ? (c.moved ? 'Project manager now. These are their messages from before' : app.roleOf(c.id)) : L('Your private chat with the project managers', 'Votre discussion privée avec les chefs de projet')))];
   const tickets = h('button.btn', { type: 'button', 'aria-label': n === 1 ? L('1 open ticket', '1 ticket en cours') : L(`${n} open tickets`, `${n} tickets en cours`), 'aria-expanded': 'false', onclick: () => { const p = pop(tickets, [h('div.lab', {}, L('Open tickets', 'Tickets en cours')), h('div.rows', {}, open.map(x => h('button.row', { type: 'button', onclick: () => { p.hidePopover(); app.go('ticket/' + x.id); } }, h('i.blob.' + x.status, { title: STAGES.find(s => s[0] === x.status)[1] }), h('b', {}, x.titleTr || x.title)))), h('button.link', { type: 'button', onclick: () => { p.hidePopover(); make(); } }, t.newTicket)]); } }, ICON.board(), String(n), h('span.word', {}, n === 1 ? ' ticket' : ' tickets'));
   const forChat = t.newTicket, details = L('People in this group', 'Les personnes de ce groupe');
   fill(header, h('button.ic.back', { type: 'button', 'aria-label': L('Back to all chats', 'Retour aux discussions'), onclick: () => app.go('chats') }, ICON.back()), c.kind === 'group' ? h('button.who', { type: 'button', title: details, onclick: () => groupWindow(c.id) }, inside) : h('div.who', {}, inside),

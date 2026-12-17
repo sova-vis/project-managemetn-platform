@@ -3,10 +3,10 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "A chat with your clients that translates French and English, typed or spoken.",
+  "description": "A chat with projects and meetings that translates French and English, typed or spoken.",
   "scripts": {
     "start": "node --disable-warning=ExperimentalWarning server.js",
-    "test": "node --disable-warning=ExperimentalWarning --test test/app.test.js test/meetings.test.js test/work.test.js test/host.test.js"
+    "test": "node --disable-warning=ExperimentalWarning --test test/app.test.js test/meetings.test.js test/ideas.test.js test/work.test.js test/host.test.js"
   },
   "engines": {
     "node": "24.x"

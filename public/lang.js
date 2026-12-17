@@ -11,7 +11,7 @@ export const otherLang = l => l === 'fr' ? 'en' : 'fr';
 export const tongue = l => l === 'fr' ? L('French', 'Français') : l === 'en' ? L('English', 'Anglais') : 'Original';
 export const into = l => l === 'fr' ? L('Translate to French', 'Traduire en français') : L('Translate to English', 'Traduire en anglais');
 export const locale = lang === 'fr' ? 'fr' : team ? [] : 'en';
-export const chatName = c => c.name || L('Our team', 'Notre équipe');
+export const chatName = c => c.name || L('Project managers', 'Chefs de projet');
 export const day = (ts, opts) => new Date(ts).toLocaleDateString(locale, opts);
 
 // A quick guess from small words and accents, only used to label a button. The translator decides for real.

@@ -27,7 +27,7 @@ function route() {
   if (now === base && main.firstChild && !message) return mark(); base = now;
   if (name !== 'meetings') meetings.leave(); if (!['projects', 'board'].includes(name)) leave(); if (!['chat', 'chats'].includes(name)) leaveThread();
   if (name === 'projects' || name === 'board') { place = 'projects'; const v = projects(...(id ? [id, sub] : lastPlace().split('/').slice(1))); if (v.parentElement !== main) main.replaceChildren(v); }
-  else if (name === 'meetings') { place = 'meetings'; const v = meetings.view(id); if (v.parentElement !== main) main.replaceChildren(v); }
+  else if (name === 'meetings') { place = 'meetings'; const v = meetings.view(id, sub); if (v.parentElement !== main) main.replaceChildren(v); }
   else if (name === 'settings') { place = 'settings'; settings(main); }
   else {
     const c = name === 'chat' && app.S.chats.find(x => x.id === id); place = c ? 'chat/' + id : 'chats'; if (!$('.inbox') || $('.meetings')) main.replaceChildren(inbox());
@@ -57,7 +57,9 @@ function preview(c) {                                       // in your own langu
 function drawList() {
   const ul = $('.chats'); if (!ul) return mark(); const { chats } = app.S;
   const was = spot($('.inbox .tabs')); for (const b of document.querySelectorAll('.inbox .tabs button')) b.setAttribute('aria-pressed', String(b.dataset.tab === tab)); slide($('.inbox .tabs'), was);
-  const seen = chats.filter(c => !team || c.kind === 'group' || c.last || !c.grouped || place === 'chat/' + c.id);      // someone who only ever joined a group is found in that group
+  // Everyone has a private chat with the project managers. It stays out of the list until someone writes in it, so a new person sees only their project's chat.
+  const empty = c => !team && c.kind === 'direct' && !c.last && chats.length > 1 && place !== 'chat/' + c.id;
+  const seen = chats.filter(c => !team ? !empty(c) : c.kind === 'group' || c.last || !c.grouped || place === 'chat/' + c.id);      // someone who only ever joined a group is found in that group
   const list = seen.filter(c => (c.last || !c.moved) && (tab === 'all' || c.kind === tab) && (!query || (chatName(c) + ' ' + preview(c) + ' ' + (c.people ?? []).map(p => p.name).join(' ')).toLowerCase().includes(query)));
   ul.replaceChildren(...(list.length ? list.map(c => h('li', {}, h('button.c' + (c.unread ? '.new' : ''), { type: 'button', 'aria-current': place === 'chat/' + c.id && 'true', onclick: () => app.go('chat/' + c.id) }, avatar(chatName(c), c.kind === 'group' ? 'group' : ''),
     h('span', {}, h('span.a', {}, h('b', {}, chatName(c)), h('time', {}, when(c.last?.ts ?? c.created))), h('span.p', { dir: 'auto' }, h('span', {}, preview(c)), c.unread > 0 && h('i.badge', { 'aria-label': L(`${c.unread} unread`, `${c.unread} non lus`) }, c.unread))))))
@@ -75,7 +77,12 @@ function blank() {
 /* ---------- settings ---------- */
 const page = (...kids) => h('div.settings.view', {}, h('header.bar', {}, h('h1', {}, t.settings)), h('div.scroll', {}, h('div.page', {}, kids)));
 const field = (id, label, opts = {}) => [h('label', { for: id }, label), h('input', { id, ...opts })];
-const secret = (id, label, now, opts = {}) => field(id, label, { type: 'password', maxlength: 200, autocomplete: now ? 'current-password' : 'new-password', ...opts });
+// A password field with a button that shows what you typed.
+function secret(id, label, now, opts = {}) {
+  const i = h('input', { id, type: 'password', maxlength: 200, autocomplete: now ? 'current-password' : 'new-password', autocapitalize: 'none', spellcheck: 'false', ...opts }), b = h('button.ic', { type: 'button', onclick: () => { set(i.type === 'password'); i.focus(); } });
+  const set = on => { const at = i.selectionStart; i.type = on ? 'text' : 'password'; i.setSelectionRange(at, at); const say = on ? L('Hide password', 'Masquer le mot de passe') : L('Show password', 'Afficher le mot de passe'); b.setAttribute('aria-label', say); b.title = say; fill(b, on ? ICON.eyeoff() : ICON.eye()); }; set(false);
+  return [h('label', { for: id }, label), h('div.secret', {}, i, b)];
+}
 // A form that shows its own problem under the fields.
 const ask = (cls, act, kids, button) => { const err = h('p.note', { role: 'alert' }), b = h('button.btn.pri', {}, button), f = h(cls, { onsubmit: async e => { e.preventDefault(); err.textContent = ''; b.disabled = true; try { await act(f); } catch (x) { if (x.status === 401 && app.S) return begin(); err.textContent = explain(x); } b.disabled = false; } }, kids, err, b); return f; };
 const val = (f, id) => f.querySelector('#' + id).value;
@@ -204,7 +211,7 @@ async function begin() {
   const inMessage = async m => { arriveMessage(m); await app.refresh(); if (m.chat === currentChat() && document.visibilityState === 'visible') markRead(m.chat).catch(() => {}); };
   line = live(side + '/events', async d => {
     if (d.out) return begin();                               // signed out from somewhere else
-    if (d.tickets || d.topics || d.projects) app.take(d); if (d.refresh || d.work) app.reloadWork(); if (d.refresh) touched('*'); if (d.opened) touched(d.opened); if (d.meeting) meetings.arrive(d.meeting); if (d.meetings) meetings.reload().catch(() => {});
+    if (d.tickets || d.topics || d.projects) app.take(d); if (d.refresh || d.work) app.reloadWork(); if (d.refresh) touched('*'); if (d.opened) touched(d.opened); if (d.opened === '*' || d.refresh) meetings.touched(); if (d.meeting) meetings.arrive(d.meeting); if (d.meetings) meetings.reload().catch(() => {});
     if (d.message) await inMessage(d.message); else if (d.chats) app.refresh();
   }, async up => { if (up !== 'gap') $('.lost')?.toggleAttribute('hidden', up); if (up !== true) dropped = true; else if (dropped) { dropped = false; await app.refresh(); await app.reloadWork(); touched('*'); meetings.reload().catch(() => {}); catchUp().catch(() => {}); } });
 }

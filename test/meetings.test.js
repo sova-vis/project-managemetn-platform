@@ -1,27 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
 import { deflateRawSync } from 'node:zlib';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { Store } from '../lib/store.js';
-import { createApp } from '../lib/app.js';
 import { sort, fileText, download, pieces, tongue, when } from '../lib/meetings.js';
-
-const until = async (fn, ms = 4000) => { const end = Date.now() + ms; for (;;) { const v = await fn(); if (v) return v; if (Date.now() > end) throw new Error('Timed out: ' + fn); await new Promise(r => setTimeout(r, 10)); } };
-const TALK = '00:00:01 Speaker 1\nBonjour à tous, nous parlons du projet et de la livraison.\n00:00:09 Speaker 2\nOui, il faut livrer vendredi.\n'.repeat(3), SUM = '## Décisions\n- Livrer vendredi avec les nouveaux plans';
-
-async function setup(t, { answer = s => 'EN ' + s, ...opts } = {}) {
-  const dir = mkdtempSync(join(tmpdir(), 'meet-')), store = new Store(dir), asked = [], errors = []; store.saveKeys({ groq: 'x' });
-  const language = { claude: null, groq: { ask: async q => { asked.push(q.user); return answer(q.user, asked.length); }, onBackup: false } };
-  const make = () => createApp({ store, makeLanguage: () => language, log: e => errors.push(e), ...opts }); let app = make(); await new Promise(r => app.listen(0, '127.0.0.1', r));
-  const x = { store, asked, errors, language, get base() { return `http://127.0.0.1:${app.address().port}/api/`; }, restart: async () => { await app.stop(); app = make(); await new Promise(r => app.listen(0, '127.0.0.1', r)); } };
-  x.person = () => { let cookie = ''; const p = async (path, body) => { const r = await fetch(x.base + path, { method: body === undefined ? 'GET' : 'POST', headers: { 'X-Chat': '1', cookie }, body: body === undefined || body instanceof Buffer ? body : JSON.stringify(body) }); const c = r.headers.getSetCookie(); if (c.length) cookie = c.map(v => v.split(';')[0]).filter(v => !v.endsWith('=')).join('; '); return { status: r.status, data: await r.json() }; }; p.cookie = () => cookie; return p; };
-  x.team = x.person(); await x.team('enter/new', { name: 'Sam', email: 'sam@example.com', password: 'longenough' }); await x.team('enter/own', {}); x.client = x.person(); await x.client('enter/new', { name: 'Amélie', email: 'amelie@example.com', password: 'longenough' });
-  x.code = (await x.client('client/intake')).data.code; x.zap = async (data, type = 'application/json', code = x.code) => { const r = await fetch(x.base + 'in/' + code, { method: 'POST', headers: type ? { 'Content-Type': type, 'User-Agent': 'Zapier' } : {}, body: typeof data === 'string' || data instanceof FormData ? data : JSON.stringify(data) }); return { status: r.status, data: await r.json() }; };
-  x.list = async () => (await x.team('team/meetings')).data; x.settled = n => until(async () => { const l = await x.list(); return l.length === n && l.every(m => ['done', 'failed'].includes(m.state)) && l; }); x.read = async id => (await x.team('team/meeting?id=' + id)).data;
-  t.after(async () => { await app.stop(); await new Promise(r => setTimeout(r, 20)); store.close(); rmSync(dir, { recursive: true, force: true }); }); return x;
-}
+import { setup, until, TALK, SUM } from './meet.js';
 
 test('fields are recognised whatever they are called', () => {
   const held = '2026-12-15T09:30:00Z', want = { title: 'Point projet', transcript: TALK.trim(), summary: SUM };

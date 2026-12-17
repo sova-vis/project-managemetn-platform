@@ -42,6 +42,7 @@ GIVING SOMEONE ACCESS TO EVERYTHING
   the same email and password, and then has the app settings too.
 - Take it back in Settings, under "Who runs the app". Whoever gave the access can do that, and so can the owner of the app.
   The person becomes a member again and keeps the projects they were added to.
+- The eye in a password box shows what you typed.
 - Forgot a password: make a personal link in Settings. It works once, for 7 days.
 
 
@@ -49,13 +50,13 @@ HOW IT BEHAVES
 
 - Everyone uses the same app: Messages, Projects, Meetings and Settings. Members and team members see it in French, or in English
   if their browser is English. They can change it in their Settings. Project managers look after the keys.
-- Reading: a French message has a Translate button. A voice message has Transcribe, then Translate. After that,
-  French and English are side by side and you switch between them. Clients have the same buttons the other way round.
+- Reading: every message has a Translate button, whoever wrote it: French into English, and English into French. A voice message
+  has Transcribe, which shows what was said in its own language, then Translate. After that you switch between French and English.
 - Writing: type or record in English or French. The button next to the microphone takes the next step:
-  Transcribe, then Translate to French (or to English).
+  Transcribe, then Translate to French (or to English). An uploaded voice note or text works the same way.
 - Send sends the version that is showing: your recording as it is, the English text, or the French text.
   You can change the text first. Enter sends; Shift+Enter starts a new line.
-- "Worth checking" appears when a time, number or name may have been misheard. Ask the client before relying on it.
+- "Worth checking" appears when a time, number or name may have been misheard. Ask the person before relying on it.
 - The paperclip adds voice notes and text from elsewhere, such as WhatsApp. Choose files, drop them on the chat, or paste text,
   then say who it is from. What you add for someone else stays between the project managers.
 - If a service is down, messages still arrive. Press the button again later.
@@ -65,6 +66,8 @@ MESSAGES AND GROUPS
 
 - Members press + in Messages to write to the project managers, to someone they share a project or group with, or to anyone by email.
 - What two members write to each other is for the two of them. It is kept in the data folder like everything else.
+- Every member also has a private chat with the project managers. It stays out of their list until something is written in it,
+  unless it is their only chat. They can open it any time with +, The project managers.
 - New group: pick people, or copy the invitation link from the group's details and share it. Whoever starts it looks after it.
 - Every project has its own group chat, made with the project. Change who is in it in the project.
 - People in a group see each other's names and messages as written, and can translate them.
@@ -85,19 +88,31 @@ PROJECTS
 - Questions: each has a risk (low, moderate, high, critical, blocking) and a status (open, under review, answered, done),
   and shows whose turn it is to reply. A blocking question marks its ticket until it is answered or done.
 - Everything in a project is translated both ways by itself. "Translated" marks it, and Show original brings back the first text.
-- Files: 25 MB each, 1 GB for each client. They are kept in the data folder.
+- Files: 25 MB each, 1 GB for each project or person. They are kept in the data folder.
 - In a chat, use the small plus next to a message to make a ticket from it.
 - Everyone in a project can get its tickets. Add other names in Settings, under Your business.
 
 
-CLIENTS' MEETINGS FROM PLAUD
+MEETINGS FROM PLAUD
 
-- Every client has a private address. Their Zap sends each finished Plaud meeting to it, and it appears under Meetings.
-- Meetings > Connect shows each address and whether anything has arrived. Clients see the same steps under Réunions.
+- Everyone has a private address. Their Zap sends each finished Plaud meeting to it, and it appears under Meetings.
+- Meetings > Connect shows each address and whether anything has arrived. Members see the same steps under Meetings.
 - The Zap: Plaud, "Transcript & Summary Ready", then Webhooks by Zapier, "POST", with the address, JSON, and Data left empty.
-  The Webhooks step needs a paid Zapier plan. Without one, clients can upload the exported file on their page.
+  The Webhooks step needs a paid Zapier plan. Without one, people can upload the exported file on their page.
 - The title and summary are translated when they arrive. Press Translate to English for the whole conversation.
 - Zapier can only reach the address once the chat is online.
+
+
+SUGGESTIONS FROM A MEETING
+
+- When a meeting has arrived, the AI reads all of it and prepares tickets, comments and questions. Open the meeting and press Suggestions.
+- A ticket comes with its due date, person, priority and checklist when these were mentioned. A comment goes to the ticket it is about,
+  or to the project's notes. A question comes with its risk. Below each one you see the words it comes from.
+- Nothing reaches a project until someone presses Add. Press Edit to change it first, the cross to dismiss it, or Add all.
+- The person whose meeting it is and the project managers see the suggestions. They are shown in the language each person reads.
+- Meetings from before: press Find suggestions. Look again reads the meeting once more and leaves what you added or dismissed.
+- With the free Groq plan a long meeting is read one part a minute, so an hour of talk can take around ten minutes.
+- The AI can miss or misread something, so check dates and names before you add them.
 
 
 PUTTING IT ONLINE
@@ -114,6 +129,7 @@ On another host it needs Node 24, https (browsers allow the microphone only with
 
 KEEP IN MIND
 
-- The data folder holds your keys, chats, files and clients' voice messages. Never share it or put it on GitHub.
-- Text goes to Groq or Claude, and voice goes to ElevenLabs or Groq. Tell your clients in your privacy notice.
+- The data folder holds your keys, chats, files and voice messages. Never share it or put it on GitHub.
+- Text goes to Groq or Claude, and voice goes to ElevenLabs or Groq. Say so in your privacy notice.
+  For suggestions, the names of the person's projects, people and open tickets are sent along with the meeting.
 - Automatic checks: npm test

@@ -457,3 +457,8 @@ button.tick:hover { background: #A9E8CB } .tick svg { width: 16px; height: 16px;
 }
 @media (max-width: 400px) { .tools { gap: 4px } .tools .soft { padding: 0 13px } .tools .soft svg { display: none } .tools .soft span { max-width: 128px; overflow: hidden; text-overflow: ellipsis } .tools .send span { display: none } .tools .send svg { margin: 0 } .tools .send { padding: 0 13px; margin-left: 0 } }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after, ::backdrop { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; transition-delay: 0s !important } }
+
+/* a password you can look at */
+.secret:has(> input) { position: relative } .secret > input { padding-right: 54px } .secret > input::-ms-reveal { display: none }
+.secret > .ic { position: absolute; right: 5px; top: 50%; translate: 0 -50%; width: 36px; height: 36px } .secret > .ic svg { width: 21px; height: 21px }
+.foot .turn.quiet { min-height: 30px }

@@ -62,3 +62,19 @@ p.wait { display: flex; align-items: center; gap: 10px; color: var(--ink2); padd
   .rest dl { grid-template-columns: minmax(0,1fr); gap: 2px }
   .rest dd { margin-bottom: 10px }
 }
+
+/* suggestions */
+.choose .badge { margin: 0 -6px 0 1px }
+.ideas > .head { align-items: center; gap: 16px; margin-bottom: 4px } .ideas > .head p { flex: 1; color: var(--ink2) }
+.ideas section h3 { display: flex; align-items: center; gap: 9px; font: 700 20px/26px var(--title); margin: 24px 0 12px } .ideas section h3 svg { width: 21px; height: 21px } .ideas section h3 small { font: 600 14px/20px 'Instrument Sans', sans-serif; color: var(--ink3) }
+.ideas section > ul { display: grid; gap: 12px; list-style: none; padding: 0; margin: 0 }
+.idea { background: var(--page); border-radius: 24px 24px 24px 8px; padding: 18px 20px 14px; min-width: 0; animation: arrive .38s var(--ease) both }
+.idea h4 { margin: 0; font: 700 18px/24px var(--title); overflow-wrap: anywhere } .idea > p { font-size: 16px; line-height: 24px; max-width: 66ch; overflow-wrap: anywhere; white-space: pre-line } .idea h4 + p { margin-top: 4px; color: var(--ink2); font-size: 15px; line-height: 23px }
+.idea .named { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 6px } .idea .named li { display: flex; gap: 9px; align-items: flex-start; font-size: 15px; line-height: 22px } .idea .named .tick { width: 18px; height: 18px; margin-top: 2px; flex: none }
+.idea .known { flex-wrap: wrap; gap: 8px 16px; margin-top: 12px } .idea .who-does { display: inline-flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 600 }
+.idea q { display: block; margin-top: 12px; padding-left: 13px; border-left: 3px solid var(--line2); color: var(--ink2); font-size: 14px; line-height: 21px; max-width: 70ch; overflow-wrap: anywhere; quotes: '“' '”' } .idea q:lang(fr) { quotes: '« ' ' »' }
+.idea .acts_ { flex-wrap: wrap; gap: 8px; margin-top: 14px } .idea .acts_ .btn:not(.pri) { background: var(--white) } .idea .acts_ .btn:not(.pri):hover { background: #E6E2F4 } .idea .chip { max-width: 240px; min-width: 0 } .idea .chip.unset { color: var(--amber) }
+.idea.kept { display: flex; text-align: left; align-items: center; gap: 12px; padding: 11px 18px; background: none; box-shadow: inset 0 0 0 1.5px var(--line) } .idea.kept .cut { flex: 1; color: var(--ink2) } .idea.kept .tick { flex: none; background: var(--green); color: #fff }
+.ideas .more { display: block; margin-top: 22px }
+.steps-in { margin: 4px 0 10px } .steps-in .lab small { margin-left: 8px; font-weight: 500 }
+@media (max-width: 700px) { .choose > .seg { width: 100% } .choose > .seg button { flex: 1; justify-content: center; padding: 0 8px } .ideas > .head { flex-direction: column; align-items: stretch; gap: 10px } .idea { padding: 16px 16px 12px } .idea .chip { order: -1; max-width: 100% } .idea:not(.kept) { position: relative; padding-right: 52px } .idea .acts_ { margin-right: -36px } .idea .acts_ .gap { order: -1; flex: 0 0 100%; height: 0; margin-top: -8px } .idea .acts_ > .ic { position: absolute; top: 8px; right: 8px } }
