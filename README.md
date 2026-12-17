@@ -33,7 +33,7 @@ Then open http://localhost:4300/. On Windows you can double-click `Start chat.ba
 5. Service > **Settings**: add an HTTP healthcheck with the path `/health`.
 6. Press **Deploy**.
 7. Service > **Settings > Networking > Generate Domain**.
-8. Open the address, create your account, and choose "Yes, I'm the owner" with the `TEAM_PASSWORD`.
+8. Open the address, create your account, and choose "Yes, I'm the owner" with the `TEAM_PASSWORD`. From then on nobody can sign up: you create the other accounts in Settings.
 9. Open the volume > **Backups**, and turn on a daily backup.
 
 Keep it at one replica: the data is one SQLite file on one volume. Each push to `main` deploys again, with a short pause while the volume moves over.

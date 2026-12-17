@@ -164,6 +164,6 @@ export function connect() {
       h('div.line.two', {}, mine ? h('button.btn.pri', { type: 'button', onclick: () => { d.shut(); share(typeof project === 'number' ? project : null, id); } }, 'Show the steps, or add a file') : h('button.btn.pri', { type: 'button', disabled: here, onclick: run(() => copy(letter(url), 'Instructions copied. Paste them in the chat or an email.')) }, 'Copy instructions in French'), h('button.link.bad', { type: 'button', onclick: replace }, 'Replace address')));
   }
   const d = dialog('box', CONNECT, [h('header.top', {}, h('h2', {}, CONNECT), shutButton(() => d.shut())), h('div.mid', {}, h('p.soft', {}, 'Set it up once in Zapier. From then on each Plaud meeting arrives here. Members find the same steps in their own Meetings tab.'),
-    people.length ? [h('label', { for: 'm-who' }, 'Whose Plaud'), pick, body] : h('p.trouble', {}, 'Nobody has signed up yet.'))]);
+    people.length ? [h('label', { for: 'm-who' }, 'Whose Plaud'), pick, body] : h('p.trouble', {}, 'Nobody else has an account yet.'))]);
   if (people.length) show(pick.value);
 }

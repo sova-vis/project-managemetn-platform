@@ -191,24 +191,24 @@ export function chatWindow(id, closed) {
 }
 
 /* ---------- people and groups ---------- */
-const person = (p, ...end) => [avatar(p.name), h('b', {}, p.name, p.id === app.S.me.id && h('span.tag', {}, L('You', 'Vous'))), ...end];
+const person = (p, ...end) => [avatar(p.name), h('b', {}, p.name, p.id === app.S.me.id && h('span.tag', {}, L('You', 'Vous')), p.email && h('small', {}, p.email)), ...end];
 export const everybody = () => app.S.chats.filter(c => c.kind === 'direct' && !c.moved && !c.closed).sort((a, b) => a.name.localeCompare(b.name));
-const known = () => team ? everybody() : app.S.contacts;      // the managers know everyone, others know whoever they share a project or a group with
+const known = () => team ? everybody() : app.S.contacts;      // everyone can find everyone who has an account
 const SEARCH = L('Search people', 'Chercher une personne');
-const finder = (list, rows) => list.length > 7 && h('div.find', {}, ICON.search(), h('input', { type: 'search', placeholder: SEARCH, 'aria-label': SEARCH, oninput: e => { const q = e.target.value.trim().toLowerCase(); rows.forEach((r, i) => { r.hidden = !list[i].name.toLowerCase().includes(q); }); } }));
-function picker(list, changed) {
+const finder = (list, rows) => list.length > 7 && h('div.find', {}, ICON.search(), h('input', { type: 'search', placeholder: SEARCH, 'aria-label': SEARCH, oninput: e => { const q = e.target.value.trim().toLowerCase(); rows.forEach((r, i) => { r.hidden = !(list[i].name + ' ' + (list[i].email ?? '')).toLowerCase().includes(q); }); } }));
+export function picker(list, changed) {
   const on = new Set(), rows = list.map(c => h('label.row', {}, h('input', { type: 'checkbox', onchange: e => { e.target.checked ? on.add(c.id) : on.delete(c.id); changed?.(on.size); } }), ...person(c, h('span.tick', {}, ICON.check()))));
   return { on, node: [finder(list, rows), h('div.rows', {}, rows)] };
 }
 // A conversation with one person. Managers have one with everybody already.
 export async function writeTo(who) { if (team) return app.go('chat/' + who.person); const { chat } = await api('client/direct', who); await app.refresh(); app.go('chat/' + chat); }
 export function newMessage() {
-  const list = known(), err = h('p.note', { role: 'alert' }), mail = h('input', { id: 'n-mail', type: 'email', required: true, maxlength: 120, autocomplete: 'off', placeholder: L('name@example.com', 'nom@exemple.fr') });
+  const list = known(), err = h('p.note', { role: 'alert' });
   const open = who => async e => { e.preventDefault(); err.textContent = ''; try { await writeTo(who()); d.shut(); } catch (x) { if (x.status === 401) return failed(x); err.textContent = explain(x); } };
   const rows = list.map(p => h('button.row', { type: 'button', onclick: open(() => ({ person: p.id })) }, ...person(p))), title = L('New message', 'Nouveau message');
   const d = dialog('box', title, [h('div.top', {}, h('h2', {}, title), shutButton(() => d.shut())), h('div.mid', {}, finder(list, rows), h('div.rows', {}, h('button.row', { type: 'button', onclick: () => { d.shut(); app.go('chat/' + app.S.me.id); } }, h('span.av.crew', {}, ICON.users()), h('b', {}, L('The project managers', 'Les chefs de projet'))), rows),
-    !list.length && h('p', {}, h('small', {}, L('People you share a project or a group with appear here.', 'Les personnes avec qui vous partagez un projet ou un groupe apparaissent ici.'))),
-    h('form', { onsubmit: open(() => ({ email: mail.value })) }, h('label', { for: 'n-mail' }, L('Someone else, by email', 'Quelqu’un d’autre, par e-mail')), h('div.line', {}, mail, h('button.btn.pri', {}, L('Write', 'Écrire'))), err)),
+    !list.length && h('p', {}, h('small', {}, L('Nobody else has an account yet.', 'Personne d’autre n’a encore de compte.'))),
+    err),
     h('div.end', {}, h('button.btn', { type: 'button', onclick: () => { d.shut(); newGroup(); } }, ICON.users(), L('New group', 'Nouveau groupe')), h('span.gap'), h('button.btn', { type: 'button', onclick: () => d.shut() }, t.cancel))]);
 }
 export function newGroup() {
@@ -229,7 +229,7 @@ export function groupWindow(id) {
     const addButton = h('button.btn', { type: 'button', 'aria-expanded': 'false', onclick: () => { const go = h('button.btn.pri', { type: 'button', disabled: true, onclick: () => { p.hidePopover(); save({ add: [...pick.on] }); } }, L('Add to group', 'Ajouter au groupe')), pick = picker(rest, n => { go.disabled = !n; }), p = pop(addButton, [pick.node, h('div.line', {}, h('span.gap'), go)]); } }, ICON.plus(), L('Add people', 'Ajouter des personnes'));
     const write = p => h('button.ic', { type: 'button', 'aria-label': L(`Write to ${p.name} privately`, `Écrire à ${p.name} en privé`), title: L('Write privately', 'Écrire en privé'), onclick: run(async () => { await writeTo({ person: p.id }); d.shut(); }) }, ICON.chat());
     const out = p => h('button.ic', { type: 'button', 'aria-label': L(`Remove ${p.name}`, `Retirer ${p.name}`), title: L('Remove from group', 'Retirer du groupe'), onclick: run(async () => { await api(side + '/group/remove', { chat: id, person: p.id }); await app.refresh(); toast(L(`${p.name} was removed. The invitation link is new.`, `${p.name} a été retiré du groupe. Le lien d’invitation a changé.`)); }) }, ICON.x());
-    fill(body, name, own && h('div.linkbox', {}, h('b', {}, L('Invitation link', 'Lien d’invitation')), h('p', {}, h('small', {}, local ? L('Works only on this computer until the app is online. Anyone with it can join.', 'Fonctionne seulement sur cet ordinateur tant que l’application n’est pas en ligne. Toute personne qui l’a peut rejoindre le groupe.') : L('Anyone with this link can join. They see messages from that moment on.', 'Toute personne qui a ce lien peut rejoindre le groupe. Elle voit les messages à partir de ce moment.'))), h('div.line', {}, h('input', { readonly: true, value: link, 'aria-label': L('Invitation link', 'Lien d’invitation'), onfocus: e => e.target.select() }), h('button.btn.pri', { type: 'button', onclick: run(() => copy(link, L('Link copied.', 'Lien copié.'))) }, ICON.link(), L('Copy', 'Copier'))),
+    fill(body, name, own && h('div.linkbox', {}, h('b', {}, L('Invitation link', 'Lien d’invitation')), h('p', {}, h('small', {}, local ? L('Works only on this computer until the app is online. Anyone with an account can join with it.', 'Fonctionne seulement sur cet ordinateur tant que l’application n’est pas en ligne. Toute personne qui a un compte peut rejoindre le groupe avec ce lien.') : L('Anyone with an account can join with this link. They see messages from that moment on.', 'Toute personne qui a un compte peut rejoindre le groupe avec ce lien. Elle voit les messages à partir de ce moment.'))), h('div.line', {}, h('input', { readonly: true, value: link, 'aria-label': L('Invitation link', 'Lien d’invitation'), onfocus: e => e.target.select() }), h('button.btn.pri', { type: 'button', onclick: run(() => copy(link, L('Link copied.', 'Lien copié.'))) }, ICON.link(), L('Copy', 'Copier'))),
         h('button.link', { type: 'button', onclick: async () => { await save({ link: true }); toast(L('New link made. The old one no longer works.', 'Nouveau lien créé. L’ancien ne fonctionne plus.')); } }, L('Replace with a new link', 'Remplacer par un nouveau lien'))),
       h('div.lab', {}, c.people.length === 1 ? L('1 person', '1 personne') : L(`${c.people.length} people`, `${c.people.length} personnes`)), h('div.rows', {}, c.people.map(p => h('div.row', {}, ...person(p, p.id !== me && write(p), own && p.id !== me && out(p)))),
         !c.people.length && h('p.none', {}, 'Nobody yet. Send the link, or add people who have an account.')), own && rest.length > 0 && h('div.line.after', {}, addButton),

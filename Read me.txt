@@ -6,14 +6,15 @@ Stop: close the black window.
 
 ONE ADDRESS FOR EVERYONE
 
-http://localhost:4300/   Everyone signs up and signs in on this one page. What they can do depends on what others gave them:
+http://localhost:4300/   Everyone signs in on this one page, with the email and password the owner gave them. Nobody can sign up by themselves.
+What they can do depends on what others gave them:
 
-- Member: anyone who signs up. They can write to the project managers and to other people, start groups, and start projects.
+- Member: anyone with an account. They can write to the project managers and to other people, start groups, and start projects.
 - Project owner: whoever started a project, or was handed it. They decide who is in it, and can rename or delete it.
 - Team member: a member who was added to a project. They work in that project and write in its group chat.
 - Project manager: was given access by the owner of a project. They see every person, project and group,
   and open App settings with the API keys. They don't see what two members write to each other in private. Give this only to people you trust with everything.
-- Owner: runs the app. Can also make others an owner, and take back anyone's access.
+- Owner: runs the app. Creates and deletes accounts. Can also make others an owner, and take back anyone's access.
 
 
 FIRST TIME
@@ -23,6 +24,13 @@ FIRST TIME
 2. In Settings, add a Groq key. It translates, and turns voice into text when ElevenLabs runs out.
    Better, when you are ready: ElevenLabs for voice and Claude for translation. Each takes over once its key is added.
 3. In Settings, add your business name, what you do, and names that must be spelled right.
+
+
+CREATING ACCOUNTS
+
+- Only the owner of the app can, in Settings, under "Create an account": a name, their email and a password you choose.
+- Press "Copy details" and send them to the person. They sign in with that email and password, and can change the password in their Settings.
+- From then on anyone can find them by name, write to them and add them to a project.
 
 
 FINDING YOUR WAY
@@ -37,9 +45,9 @@ FINDING YOUR WAY
 
 ADDING PEOPLE TO A PROJECT
 
-- Open the project and press the people at the top right. Choose someone under "Add someone", type the email of someone with an account,
-  or copy the link and send it.
-- Anyone in the project can send the link. Whoever opens it signs in or creates an account, and is a team member of that project.
+- Open the project and press the people at the top right. Press "Add people", tick everyone you want, then "Add to project".
+  Anyone in the project can do that, with anyone who has an account.
+- You can also copy the link and send it. Whoever opens it signs in and is a team member of that project.
   They see its tickets, questions and files.
 - Whoever is added to a project is in its group chat too. Whoever is taken out, or leaves, is out of both.
 - The owner of the project and the project managers can remove someone or replace the link.
@@ -54,7 +62,7 @@ GIVING SOMEONE ACCESS TO EVERYTHING
   The person becomes a member again and keeps the projects they were added to.
 - Delete an account: only the owner of the app can, in Settings, next to the person's name. They are signed out and taken out of every
   project and group, and projects they own go to the owner. Their tickets, comments, files and messages stay, with their name. Meetings not
-  filed under a project are deleted too. It can't be undone, but the same email can sign up again. An owner can't be deleted.
+  filed under a project are deleted too. It can't be undone, but you can create a new account with the same email. An owner can't be deleted.
 - The eye in a password box shows what you typed.
 - Forgot a password: make a personal link in Settings. It works once, for 7 days.
 
