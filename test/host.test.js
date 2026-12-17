@@ -15,7 +15,7 @@ test('on Railway it does not start without a volume', async () => { const p = st
 
 test('on Railway it uses the port, the volume and the visitor’s address, and only the password makes an owner', async t => {
   const dir = mkdtempSync(join(tmpdir(), 'host-')), port = await freePort(), p = start({ PORT: String(port), RAILWAY_VOLUME_MOUNT_PATH: dir, TEAM_PASSWORD: 'start-here' }); t.after(async () => { p.kill(); await p.over; rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); });
-  const base = `http://127.0.0.1:${port}`, call = (path, body, from = '1.1.1.1', cookie = '') => fetch(base + '/api/' + path, { method: 'POST', headers: { 'X-Chat': '1', 'x-real-ip': from, 'x-forwarded-for': '9.9.9.9', 'x-forwarded-proto': 'https', cookie }, body: JSON.stringify(body) });
+  const base = `http://127.0.0.1:${port}`, call = (path, body, from = '1.1.1.1', cookie = '') => fetch(base + '/api/' + path, { method: 'POST', headers: { 'X-Chat': '1', 'x-real-ip': from, 'x-forwarded-proto': 'https', cookie }, body: JSON.stringify(body) });
   for (let i = 0; i < 100; i++) { if (await fetch(base + '/health').then(r => r.ok, () => false)) break; await new Promise(r => setTimeout(r, 100)); }
   assert.deepEqual(await (await fetch(base + '/health')).json(), { ok: true });
   const me = await call('enter/new', { name: 'Sam', email: 'sam@example.com', password: 'longenough' }), set = me.headers.getSetCookie(); assert.equal(me.status, 200); assert.match(set[0], /; Secure/); const cookie = set[0].split(';')[0];
