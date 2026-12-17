@@ -1,0 +1,119 @@
+TRANSLATE CHAT
+
+Start: double-click "Start chat". A black window opens, then the app.
+Stop: close the black window.
+
+
+ONE ADDRESS FOR EVERYONE
+
+http://localhost:4300/   Everyone signs up and signs in on this one page. What they can do depends on what others gave them:
+
+- Member: anyone who signs up. They can write to the project managers and to other people, start groups, and start projects.
+- Project owner: whoever started a project, or was handed it. They decide who is in it, and can rename or delete it.
+- Team member: a member who was added to a project. They work in that project and write in its group chat.
+- Project manager: was given access by the owner of a project. They see every person, project and group,
+  and open App settings with the API keys. They don't see what two members write to each other in private. Give this only to people you trust with everything.
+- Owner: runs the app. Can also make others an owner, and take back anyone's access.
+
+
+FIRST TIME
+
+1. On this computer, open http://localhost:4300/ and sign in, or create your account. The app asks "Is this your app?".
+   Press "Yes, I'm the owner". It stops asking once there is an owner.
+2. In Settings, add a Groq key. It translates, and turns voice into text when ElevenLabs runs out.
+   Better, when you are ready: ElevenLabs for voice and Claude for translation. Each takes over once its key is added.
+3. In Settings, add your business name, what you do, and names that must be spelled right.
+
+
+ADDING PEOPLE TO A PROJECT
+
+- Open the project and press Invite. Choose someone under "Add someone", type the email of someone with an account,
+  or copy the link and send it.
+- Anyone in the project can send the link. Whoever opens it signs in or creates an account, and is a team member of that project.
+  They see its tickets, questions and files.
+- Whoever is added to a project is in its group chat too. Whoever is taken out, or leaves, is out of both.
+- The owner of the project and the project managers can remove someone or replace the link.
+
+
+GIVING SOMEONE ACCESS TO EVERYTHING
+
+- Each project has an owner: whoever started it, or whoever the owner chose in the Invite window.
+- A project manager who owns the project, or the owner of the app, opens Invite and presses "Make project manager" next to a person's name. That person signs in again with
+  the same email and password, and then has the app settings too.
+- Take it back in Settings, under "Who runs the app". Whoever gave the access can do that, and so can the owner of the app.
+  The person becomes a member again and keeps the projects they were added to.
+- Forgot a password: make a personal link in Settings. It works once, for 7 days.
+
+
+HOW IT BEHAVES
+
+- Everyone uses the same app: Messages, Projects, Meetings and Settings. Members and team members see it in French, or in English
+  if their browser is English. They can change it in their Settings. Project managers look after the keys.
+- Reading: a French message has a Translate button. A voice message has Transcribe, then Translate. After that,
+  French and English are side by side and you switch between them. Clients have the same buttons the other way round.
+- Writing: type or record in English or French. The button next to the microphone takes the next step:
+  Transcribe, then Translate to French (or to English).
+- Send sends the version that is showing: your recording as it is, the English text, or the French text.
+  You can change the text first. Enter sends; Shift+Enter starts a new line.
+- "Worth checking" appears when a time, number or name may have been misheard. Ask the client before relying on it.
+- The paperclip adds voice notes and text from elsewhere, such as WhatsApp. Choose files, drop them on the chat, or paste text,
+  then say who it is from. What you add for someone else stays between the project managers.
+- If a service is down, messages still arrive. Press the button again later.
+
+
+MESSAGES AND GROUPS
+
+- Members press + in Messages to write to the project managers, to someone they share a project or group with, or to anyone by email.
+- What two members write to each other is for the two of them. It is kept in the data folder like everything else.
+- New group: pick people, or copy the invitation link from the group's details and share it. Whoever starts it looks after it.
+- Every project has its own group chat, made with the project. Change who is in it in the project.
+- People in a group see each other's names and messages as written, and can translate them.
+- Newcomers see what is said after they join. Removing someone also changes the invitation link.
+
+
+PROJECTS
+
+- Press + next to Projects. Anyone can start one, and owns it. Then press Invite to add people.
+- Project managers can use a group they already have as its group chat. Everyone in that group is then in the project.
+- Team members can make tickets, move and edit them, add files, comment, ask and answer questions, and set the risk and status.
+- The project owner and the project managers can delete a project. Team members can delete their own comments, questions and files, and tickets they asked for.
+- Tickets move through Planned, In progress, To review and Done. Drag them; on a phone, hold first and then drag.
+  Board and List show the same tickets. "All work" shows every project together.
+- A ticket has a person, priority, due date, labels, description, checklist, files, comments and a history.
+- New tickets are visible to everyone in the project. Switch off "can see this" to keep one between the project managers; it then
+  shows a lock. What was written before anyone was added stays between them too. Choose "Managers only" for a private comment.
+- Questions: each has a risk (low, moderate, high, critical, blocking) and a status (open, under review, answered, done),
+  and shows whose turn it is to reply. A blocking question marks its ticket until it is answered or done.
+- Everything in a project is translated both ways by itself. "Translated" marks it, and Show original brings back the first text.
+- Files: 25 MB each, 1 GB for each client. They are kept in the data folder.
+- In a chat, use the small plus next to a message to make a ticket from it.
+- Everyone in a project can get its tickets. Add other names in Settings, under Your business.
+
+
+CLIENTS' MEETINGS FROM PLAUD
+
+- Every client has a private address. Their Zap sends each finished Plaud meeting to it, and it appears under Meetings.
+- Meetings > Connect shows each address and whether anything has arrived. Clients see the same steps under Réunions.
+- The Zap: Plaud, "Transcript & Summary Ready", then Webhooks by Zapier, "POST", with the address, JSON, and Data left empty.
+  The Webhooks step needs a paid Zapier plan. Without one, clients can upload the exported file on their page.
+- The title and summary are translated when they arrive. Press Translate to English for the whole conversation.
+- Zapier can only reach the address once the chat is online.
+
+
+PUTTING IT ONLINE
+
+README.md has the steps for Railway. The app finds Railway's port, volume and visitor addresses by itself.
+On another host it needs Node 24, https (browsers allow the microphone only with it), a disk that stays, and these settings:
+
+  HOST=0.0.0.0   PORT=(from the host)   DATA_DIR=(a folder on the disk that stays)   TEAM_PASSWORD
+  GROQ_API_KEY   ELEVENLABS_API_KEY   ANTHROPIC_API_KEY
+  TEAM_PASSWORD  is only needed while the app has no owner: the first owner types it once after signing in
+  TRUST_PROXY=1  when the host puts its own proxy in front (most do)
+  DAILY_LIMIT    most translations a day, 3000 unless you change it
+
+
+KEEP IN MIND
+
+- The data folder holds your keys, chats, files and clients' voice messages. Never share it or put it on GitHub.
+- Text goes to Groq or Claude, and voice goes to ElevenLabs or Groq. Tell your clients in your privacy notice.
+- Automatic checks: npm test

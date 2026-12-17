@@ -1,0 +1,17 @@
+{
+  "name": "translate-chat",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A chat with your clients that translates French and English, typed or spoken.",
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server.js",
+    "test": "node --disable-warning=ExperimentalWarning --test test/app.test.js test/meetings.test.js test/work.test.js test/host.test.js"
+  },
+  "engines": {
+    "node": "24.x"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.21.0"
+  }
+}

@@ -1,0 +1,64 @@
+/* Meetings: the list, the reading page, and the window where clients connect Plaud. */
+.mlist { flex: 1; overflow-y: auto; padding: 4px 12px 16px; display: grid; align-content: start; gap: 3px }
+.mlist .when { font: 600 15px/20px var(--title); color: var(--ink2); padding: 14px 12px 4px } .mlist .when::first-letter, .read .meta::first-letter { text-transform: uppercase }
+.read { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; outline-offset: -3px }
+.read article { max-width: 800px; margin: 0 auto 28px; padding: 32px 40px 48px; background: var(--white); border-radius: 9px 32px 32px 32px; animation: arrive .38s var(--ease) both }
+.read .meta { color: var(--ink2); font-weight: 600 }
+.read h1 { font-size: 34px; line-height: 40px; margin-top: 4px; overflow-wrap: anywhere }
+.choose { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 20px 0 24px }
+.text { font-size: 16px; line-height: 26px; overflow-wrap: anywhere }
+.text > :first-child { margin-top: 0 }
+.text h2 { font-size: 21px; line-height: 27px; margin: 28px 0 8px }
+.text h3 { font-size: 17px; line-height: 23px; margin: 20px 0 4px }
+.text p { margin: 8px 0; max-width: 66ch }
+.text ul, .text ol { margin: 6px 0; padding: 0 0 0 22px; list-style: none }
+.text ol { list-style: decimal }
+.text li { position: relative; margin: 6px 0; max-width: 64ch }
+.text ul > li:not(.task)::before { content: ""; position: absolute; left: -22px; top: 9px; width: 10px; height: 10px; border-radius: 50% 50% 3px 50%; background: #FF9C8B }
+.text li::marker { color: var(--ink3) }
+.text li.deep { margin-left: 22px }
+.text li.task { margin-left: -22px; display: flex; gap: 11px }
+.text .tick { margin-top: 1px }
+.text .tick.yes { background: var(--green); color: #fff }
+.talk { display: grid; gap: 20px }
+.turn-of { display: grid; grid-template-columns: 28px minmax(0,1fr); gap: 13px }
+.turn-of.bare { grid-template-columns: minmax(0,1fr) }
+.turn-of .by { display: flex; gap: 9px; align-items: baseline; margin-bottom: 1px; min-height: 22px }
+.turn-of .by b { font-weight: 700 }
+.turn-of time { font-size: 13px; color: var(--ink3); font-variant-numeric: tabular-nums }
+.turn-of p:not(.by) { font-size: 16px; line-height: 25px; max-width: 66ch; overflow-wrap: anywhere }
+.offer, .ongoing { background: var(--sky); border-radius: 22px 22px 22px 7px; padding: 14px 14px 14px 20px; margin-bottom: 22px }
+.offer { display: flex; align-items: center; gap: 16px }
+.offer p { flex: 1 }
+.ongoing p { display: flex; align-items: center; gap: 10px; font-weight: 600; margin-bottom: 12px }
+.ongoing .dot, p.wait .dot { background: var(--blue) }
+.track { height: 8px; border-radius: 4px; background: rgb(255 255 255/.8); overflow: hidden } .track i { display: block; height: 100%; border-radius: 4px; background: var(--blue); transition: width .5s var(--ease) }
+p.wait { display: flex; align-items: center; gap: 10px; color: var(--ink2); padding: 8px 0 }
+.trouble { background: var(--rose); color: #A81030; border-radius: 18px 18px 18px 6px; padding: 11px 16px; margin: 0 0 16px }
+.soft:not(.btn) { color: var(--ink2) }
+.rest { margin-top: 32px; border-top: 2px solid var(--line); padding-top: 16px; color: var(--ink2) }
+.rest summary { cursor: pointer; font-weight: 600; width: max-content; max-width: 100% }
+.rest dl { display: grid; grid-template-columns: minmax(90px, 180px) minmax(0,1fr); gap: 5px 18px; margin: 12px 0 0; font-size: 14px }
+.rest dt { color: var(--ink3); overflow-wrap: anywhere }
+.rest dd { margin: 0; overflow-wrap: anywhere }
+
+.state { display: flex; align-items: center; gap: 11px; font-weight: 600; margin: 14px 0 }
+.state .lamp { background: #B3ACD3 } .state .lamp.on { background: var(--green) } .state .lamp.bad { background: var(--red) }
+.line.two { grid-template-columns: none; justify-content: space-between; flex-wrap: wrap; margin-top: 4px; display: flex }
+.share .state { background: var(--page); border-radius: 20px 20px 20px 6px; padding: 14px 18px }
+.share h3 { font-size: 18px; line-height: 24px; margin: 26px 0 6px }
+.share .soft + .soft { margin-top: 8px }
+.how { counter-reset: s; list-style: none; display: grid; gap: 14px; margin: 12px 0 18px }
+.how li { counter-increment: s; display: grid; grid-template-columns: 30px minmax(0,1fr); gap: 12px }
+.how li::before { content: counter(s); width: 30px; height: 30px; border-radius: 50% 50% 8px 50%; background: #FFC3B4; color: var(--ink); font: 700 15px/1 var(--title); display: grid; place-items: center; margin-top: -4px }
+.how .line { margin-top: 8px }
+.how .trouble { margin: 8px 0 0 }
+.share > .line { margin-top: 12px; flex-wrap: wrap }
+
+@media (max-width: 640px) {
+  .read article { padding: 22px 18px 36px; border-radius: 0; margin: 0 }
+  .read h1 { font-size: 27px; line-height: 33px }
+  .offer { flex-direction: column; align-items: stretch }
+  .rest dl { grid-template-columns: minmax(0,1fr); gap: 2px }
+  .rest dd { margin-bottom: 10px }
+}

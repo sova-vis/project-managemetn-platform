@@ -1,0 +1,15 @@
+node_modules/
+# chats, accounts, files and keys
+data*/
+keys.json
+*.db
+*.db-*
+.env*
+# copies and recordings kept on this computer
+code backup*/
+*.ogg
+*.mp3
+*.m4a
+*.wav
+*.webm
+*.log
