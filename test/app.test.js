@@ -201,37 +201,37 @@ test('a data folder from before this feature still opens', async t => {
 });
 
 /* ---------- groups ---------- */
-const join2 = async (x, name, link) => { const p = x.person(); await p('enter/new', account(name)); const r = await p('client/join', { g: link }); return Object.assign(p, { r }); };
+const join2 = async (x, name, g) => { const p = x.person(); await p('enter/new', account(name)); p.id = (await p('client/state')).data.me.id; assert.equal((await x.team('team/group/save', { chat: g.id, add: [p.id] })).status, 200); return p; };
 async function group(x) {
   const id = (await x.team('team/group', { name: 'Cuisine', people: [x.chat] })).data.chat, row = async () => (await x.team('team/state')).data.chats.find(c => c.id === id);
-  return { id, row, link: async () => (await row()).invite, mine: async p => { const g = (await p('client/state')).data.chats.find(g => g.id === id); return g && { ...g, messages: await x.hers(p, id) }; } };
+  return { id, row, mine: async p => { const g = (await p('client/state')).data.chats.find(g => g.id === id); return g && { ...g, messages: await x.hers(p, id) }; } };
 }
 test('a group: everyone in it sees the messages as written, with names, and never the team’s own draft', async t => {
-  const x = await setup(t, { translate: () => ({ language: 'fr', english: 'Hi' }) }), g = await group(x), paul = await join2(x, 'Paul', await g.link()); assert.equal(paul.r.data.chat, g.id);
+  const x = await setup(t, { translate: () => ({ language: 'fr', english: 'Hi' }) }), g = await group(x), paul = await join2(x, 'Paul', g); assert.ok(await g.mine(paul));
   await x.client('client/message', { chat: g.id, text: 'Bonjour Paul' }); await paul('client/message', { chat: g.id, text: 'Salut' }); await x.team('team/send', { chat: g.id, body: 'Bienvenue', lang: 'fr', english: 'SECRET' });
   for (const p of [x.client, paul]) { const o = await g.mine(p); assert.deepEqual(o.messages.filter(m => m.who !== 'system').map(m => m.body), ['Bonjour Paul', 'Salut', 'Bienvenue']); assert.deepEqual(o.people.map(p => p.name), ['Amélie', 'Paul']); assert.doesNotMatch(JSON.stringify(o), /SECRET|invite/); }
   const team = await until(async () => { const l = (await x.team('team/messages?chat=' + g.id)).data; return l.filter(m => m.english === 'Hi').length === 2 && l.some(m => m.english === 'SECRET') && l; }); assert.deepEqual(team.filter(m => m.who === 'client').map(m => m.name), ['Amélie', 'Paul']);
   assert.equal((await x.hers()).length, 0, 'nothing from the group lands in the private chat'); assert.equal((await g.row()).unread, 0);
 });
 test('a newcomer sees only what is said after joining, also for voice', async t => {
-  const x = await setup(t), g = await group(x); const before = (await x.client('client/voice?chat=' + g.id, CLIP)).data.id; const paul = await join2(x, 'Paul', await g.link()); const after = (await x.client('client/voice?chat=' + g.id, CLIP)).data.id;
+  const x = await setup(t), g = await group(x); const before = (await x.client('client/voice?chat=' + g.id, CLIP)).data.id; const paul = await join2(x, 'Paul', g); const after = (await x.client('client/voice?chat=' + g.id, CLIP)).data.id;
   assert.deepEqual((await g.mine(paul)).messages.filter(m => m.who !== 'system').map(m => m.id), [after]); assert.equal((await paul('audio/' + before)).status, 404); assert.equal((await paul('audio/' + after)).status, 200); assert.equal((await x.client('audio/' + before)).status, 200);
 });
 test('outsiders cannot read, write, or listen in a group, or use the team’s controls', async t => {
   const x = await setup(t), g = await group(x), out = x.person(); await out('enter/new', account('Eve')); const v = (await x.client('client/voice?chat=' + g.id, CLIP)).data.id;
   assert.equal((await out('client/message', { chat: g.id, text: 'x' })).status, 403); assert.equal((await out('client/voice?chat=' + g.id, CLIP)).status, 403); assert.equal((await out('audio/' + v)).status, 404); assert.equal((await out('client/state')).data.chats.length, 1); assert.equal((await out('client/messages?chat=' + g.id)).status, 403);
-  assert.equal((await out('client/message', { chat: x.chat, text: 'x' })).status, 403, 'nor someone’s private chat'); assert.equal((await out('client/join', { g: 'wrong' })).status, 404); assert.equal((await out('client/join', {})).status, 404);
+  assert.equal((await out('client/message', { chat: x.chat, text: 'x' })).status, 403, 'nor someone’s private chat'); assert.equal((await out('client/join', { g: 'x' })).status, 404, 'there are no links to join with');
   for (const [p, b] of [['team/group', { name: 'x' }], ['team/group/save', { chat: g.id, name: 'x' }], ['team/group/remove', { chat: g.id, person: x.chat }], ['team/group/delete', { chat: g.id }], ['team/ticket', { title: 'x' }], ['team/ticket/save', { id: 1 }], ['team/ticket/move', { id: 1 }]]) assert.equal((await out(p, b)).status, 401, p);
   assert.equal((await out('team/tickets')).status, 401);
 });
-test('removing someone closes the group for them and changes the link; joining twice does nothing', async t => {
-  const x = await setup(t), g = await group(x), link = await g.link(), paul = await join2(x, 'Paul', link); await paul('client/join', { g: link }); assert.equal((await g.row()).people.length, 2);
+test('removing someone closes the group for them; adding twice does nothing', async t => {
+  const x = await setup(t), g = await group(x), paul = await join2(x, 'Paul', g); await x.team('team/group/save', { chat: g.id, add: [paul.id] }); assert.equal((await g.row()).people.length, 2);
   const id = (await g.row()).people.find(p => p.name === 'Paul').id; await x.team('team/group/remove', { chat: g.id, person: id }); assert.equal(await g.mine(paul), undefined); assert.equal((await paul('client/message', { chat: g.id, text: 'x' })).status, 403);
-  assert.notEqual(await g.link(), link); assert.equal((await paul('client/join', { g: link })).status, 404); await x.team('team/group/save', { chat: g.id, add: [id] }); assert.ok(await g.mine(paul));
-  const l = await g.link(); await x.team('team/group/save', { chat: g.id, link: true, name: 'Cuisine 2' }); assert.notEqual(await g.link(), l); assert.equal((await g.mine(paul)).name, 'Cuisine 2'); assert.equal((await x.team('team/group/save', { chat: g.id, name: ' ' })).status, 400); assert.equal((await x.team('team/group/save', { chat: x.chat, name: 'x' })).status, 400);
+  await x.team('team/group/save', { chat: g.id, add: [id] }); assert.ok(await g.mine(paul));
+  await x.team('team/group/save', { chat: g.id, name: 'Cuisine 2' }); assert.equal((await g.mine(paul)).name, 'Cuisine 2'); assert.equal((await x.team('team/group/save', { chat: g.id, name: ' ' })).status, 400); assert.equal((await x.team('team/group/save', { chat: x.chat, name: 'x' })).status, 400);
 });
 test('the AI is told who said what in a group, and the team can add a message for one of them', async t => {
-  const x = await setup(t), g = await group(x), p = await join2(x, 'Paul', await g.link()), paul = (await g.row()).people.find(p => p.name === 'Paul').id; await p('client/message', { chat: g.id, text: 'Salut' }); await x.client('client/message', { chat: g.id, text: 'Bonjour' }); await until(() => x.claude.calls.length > 1); const asked = x.claude.calls.map(c => JSON.parse(c.messages[0].content)).find(i => i.message.text === 'Bonjour'); assert.deepEqual(asked.recent_chat, [{ from: 'Paul', text: 'Salut' }]);
+  const x = await setup(t), g = await group(x), p = await join2(x, 'Paul', g), paul = (await g.row()).people.find(p => p.name === 'Paul').id; await p('client/message', { chat: g.id, text: 'Salut' }); await x.client('client/message', { chat: g.id, text: 'Bonjour' }); await until(() => x.claude.calls.length > 1); const asked = x.claude.calls.map(c => JSON.parse(c.messages[0].content)).find(i => i.message.text === 'Bonjour'); assert.deepEqual(asked.recent_chat, [{ from: 'Paul', text: 'Salut' }]);
   assert.equal((await x.team('team/add?chat=' + g.id, { text: 'Merci' })).status, 400); const r = await x.team(`team/add?chat=${g.id}&from=${paul}`, { text: 'Merci' }); assert.deepEqual([r.data.name, r.data.added], ['Paul', true]); assert.equal((await g.mine(x.client)).messages.some(m => m.body === 'Merci'), false);
 });
 test('deleting a group removes its messages and voice files, keeps its tickets, and an unfinished translation does no harm', async t => {
@@ -239,7 +239,7 @@ test('deleting a group removes its messages and voice files, keeps its tickets, 
   await x.team('team/group/delete', { chat: g.id }); await x.settled(1); assert.equal(readdirSync(x.store.audio).length, 1); assert.equal((await x.team('team/tickets')).data.find(o => o.id === k.id).chat, null); assert.equal((await x.client('client/state')).data.chats.length, 1); await new Promise(r => setTimeout(r, 250)); assert.deepEqual(x.errors, []);
 });
 test('someone who only joined a group is listed once they write privately', async t => {
-  const x = await setup(t), g = await group(x), paul = await join2(x, 'Paul', await g.link()), seen = async () => (await x.team('team/state')).data.chats.find(c => c.name === 'Paul'); const a = await seen(); await paul('client/message', { text: 'Privé' }); const b = await seen(); assert.notDeepEqual(a, b); assert.equal(b.unread, 1); assert.equal((await g.mine(x.client)).messages.some(m => m.body === 'Privé'), false);
+  const x = await setup(t), g = await group(x), paul = await join2(x, 'Paul', g), seen = async () => (await x.team('team/state')).data.chats.find(c => c.name === 'Paul'); const a = await seen(); await paul('client/message', { text: 'Privé' }); const b = await seen(); assert.notDeepEqual(a, b); assert.equal(b.unread, 1); assert.equal((await g.mine(x.client)).messages.some(m => m.body === 'Privé'), false);
 });
 
 /* ---------- tickets ---------- */

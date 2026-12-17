@@ -46,10 +46,9 @@ ADDING PEOPLE TO A PROJECT
 
 - Open the project and press the people at the top right. Press "Add people", tick everyone you want, then "Add to project".
   Anyone in the project can do that, with anyone who has an account.
-- You can also copy the link and send it. Whoever opens it signs in and is a team member of that project.
-  They see its tickets, questions and files.
+- Whoever is added sees its tickets, questions and files right away. There are no invitation links.
 - Whoever is added to a project is in its group chat too. Whoever is taken out, or leaves, is out of both.
-- Anyone in the project can also take someone out, or replace the link.
+- Anyone in the project can also take someone out.
 
 
 DELETING AN ACCOUNT
@@ -83,9 +82,9 @@ MESSAGES AND GROUPS
 - Private messages are in the window behind the round button. Press + there to write to the owner of the app
   or to anyone else with an account. The small chat button next to a name in the people window does the same.
 - What two people write to each other is for the two of them. It is kept in the data folder like everything else.
-- New group: press +, then New group. Pick people, or copy the invitation link from the group's details and share it. Whoever starts it looks after it.
+- New group: press +, then New group. Pick people; you can add more in the group's details. Whoever starts it looks after it.
 - People in a group see each other's names and messages as written, and can translate them.
-- Newcomers see what is said after they join. Removing someone also changes the invitation link.
+- Newcomers see what is said after they join.
 
 
 PROJECTS

@@ -118,19 +118,17 @@ function appSettings(main) {
 
 /* ---------- getting in: one door for everyone, and the account decides what is behind it ---------- */
 const door = (...kids) => { const first = !$('.gate'); fill($('#app'), h('div.gate' + (first ? '.fresh' : ''), {}, h('div.stage-l', {}, h('img.logo', { src: 'logo.svg', alt: 'SovaVis', width: 148, height: 38 }), $('.eyes') ?? eyes(), h('p.motto', {}, L('Seeing clearly.', 'Voir clair.'), h('b', {}, L('Building precisely.', 'Bâtir avec précision.')))), h('section.door', {}, kids))); };
-const query_ = new URLSearchParams(location.search); let invited = query_.get('g'), personal = query_.get('k'), invitedTo = query_.get('p'), joining = false;       // ?g= invites to a group, ?p= to a project, ?k= is one person's own link
-const tidy = hash => { invited = invitedTo = personal = null; history.replaceState(null, '', '/' + (hash ?? location.hash)); };
+const query_ = new URLSearchParams(location.search); let personal = query_.get('k');       // ?k= is one person's own link to choose a new password
+const tidy = hash => { personal = null; history.replaceState(null, '', '/' + (hash ?? location.hash)); };
 const arrived = async r => { if (r.side === 'team') { tidy(); location.reload(); return new Promise(() => {}); } personal = null; await begin(); };
 const YOUR_EMAIL = () => L('Email', 'E-mail'), YOUR_PASS = () => L('Password', 'Mot de passe'), EIGHT = () => h('small', {}, L('At least 8 characters.', 'Au moins 8 caractères.'));
 const email = (value = '') => field('email', YOUR_EMAIL(), { type: 'email', required: true, maxlength: 120, autocomplete: 'username', value });
 const focusFirst = () => [...document.querySelectorAll('.door input, .door select')].find(i => !i.value)?.focus();
 // One page for everyone to sign in. The owner makes the accounts, so only a new app without an owner lets someone make the first one here.
-function welcome(d, group, fresh = !!d.first, typed = '') {
-  const text = group?.project ? L('You were invited to this project. Sign in to join it. The other people in it will see your name.', 'Vous êtes invité dans ce projet. Connectez-vous pour le rejoindre. Les autres participants verront votre nom.') : group ? L('Sign in to join the group. The other people in it will see your name.', 'Connectez-vous pour rejoindre le groupe. Les autres participants verront votre nom.')
-    : L('Tickets, messages, meetings and files for every project, in French and English.', 'Tickets, messages, réunions et fichiers de chaque projet, en français et en anglais.');
-  door(h('h1', {}, group?.name ?? (fresh ? L('Create your account', 'Créez votre compte') : L('Sign in', 'Se connecter'))), h('p', {}, text),
-    d.first && h('div.seg', { role: 'group', 'aria-label': L('Sign in or create an account', 'Se connecter ou créer un compte') }, [[false, L('Sign in', 'Se connecter')], [true, L('Create account', 'Créer un compte')]].map(([on, name]) => h('button', { type: 'button', 'aria-pressed': String(on === fresh), onclick: () => { if (on !== fresh) welcome(d, group, on, $('#email').value); } }, name))),
-    ask('form', async f => { const r = await api(fresh ? 'enter/new' : 'enter', { email: val(f, 'email'), password: val(f, 'pw'), ...(fresh && { name: val(f, 'name') }) }); joining = !!group; await arrived(r); },
+function welcome(d, fresh = !!d.first, typed = '') {
+  door(h('h1', {}, fresh ? L('Create your account', 'Créez votre compte') : L('Sign in', 'Se connecter')), h('p', {}, L('Tickets, messages, meetings and files for every project, in French and English.', 'Tickets, messages, réunions et fichiers de chaque projet, en français et en anglais.')),
+    d.first && h('div.seg', { role: 'group', 'aria-label': L('Sign in or create an account', 'Se connecter ou créer un compte') }, [[false, L('Sign in', 'Se connecter')], [true, L('Create account', 'Créer un compte')]].map(([on, name]) => h('button', { type: 'button', 'aria-pressed': String(on === fresh), onclick: () => { if (on !== fresh) welcome(d, on, $('#email').value); } }, name))),
+    ask('form', async f => { const r = await api(fresh ? 'enter/new' : 'enter', { email: val(f, 'email'), password: val(f, 'pw'), ...(fresh && { name: val(f, 'name') }) }); await arrived(r); },
       [fresh && field('name', L('Your name', 'Votre nom'), { required: true, maxlength: 60, autocomplete: 'name' }), email(typed), secret('pw', YOUR_PASS(), !fresh, { required: true, ...(fresh && { minlength: 8 }) }), fresh ? EIGHT() : null], fresh ? L('Create my account', 'Créer mon compte') : L('Sign in', 'Se connecter')), !d.first && h('p.soft.no-account', {}, L('No account yet, or forgot your password? Ask the owner of the app.', 'Pas encore de compte ou mot de passe oublié ? Demandez au propriétaire de l’application.'))); focusFirst();
 }
 // Until the app has an owner, it asks whoever signs in on its own computer.
@@ -146,12 +144,8 @@ async function doors(d) {
     const l = await find('enter/link?k=' + encodeURIComponent(personal)); if (!l) return gone(L('It was already used or is too old. Ask for a new one, or sign in if you have a password.', 'Il a déjà servi ou il est trop ancien. Demandez-en un nouveau, ou connectez-vous si vous avez un mot de passe.'));
     door(h('h1', {}, L(`Hello ${l.name}`, `Bonjour ${l.name}`)), h('p', {}, L('Choose the email and password you will sign in with.', 'Choisissez l’e-mail et le mot de passe de votre connexion.')), ask('form', async f => { const r = await api('enter/link', { k: personal, email: val(f, 'email'), password: val(f, 'pw') }); tidy(''); if (team && r.side !== 'team') return location.reload(); await arrived(r); }, [email(l.email), secret('pw', L('Choose a password', 'Choisissez un mot de passe'), false, { required: true, minlength: 8 }), EIGHT()], L('Save and continue', 'Enregistrer et continuer'))); focusFirst(); return false;
   }
-  const to = invitedTo && await find('client/project/invite?p=' + encodeURIComponent(invitedTo)); if (d.in === 'team') { tidy(to ? `#projects/${to.id}/tickets` : undefined); return true; }
-  const group = invitedTo ? to && { ...to, project: true } : invited && await find('client/invite?g=' + encodeURIComponent(invited)); if ((invited || invitedTo) && !group) return gone(L('Ask the person who sent it for a new link.', 'Demandez un nouveau lien à la personne qui vous l’a envoyée.'));
-  if (!d.in) { welcome(d, group); return false; } if (!group) { if (d.own && !notMine) { owning(d); return false; } return true; }
-  const join = async () => { if (group.project) { const { project } = await api('client/project/join', { p: invitedTo }); return tidy(`#projects/${project}/tickets`); } const { chat } = await api('client/join', { g: invited }); tidy('#chat/' + chat); };
-  if (group.joined || joining) { await join(); return true; }
-  door(h('h1', {}, group.name), h('p', {}, group.project ? L('You were invited to this project. The other people in it will see your name.', 'Vous êtes invité dans ce projet. Les autres participants verront votre nom.') : L('You were invited to this group. The other people in it will see your name.', 'Vous êtes invité dans ce groupe. Les autres participants verront votre nom.')), ask('form', async () => { await join(); await begin(); }, [], group.project ? L('Join the project', 'Rejoindre le projet') : L('Join the group', 'Rejoindre le groupe'))); return false;
+  if (location.search) tidy(); if (d.in === 'team') return true;       // links from when people joined with one just open the app
+  if (!d.in) { welcome(d); return false; } if (d.own && !notMine) { owning(d); return false; } return true;
 }
 
 /* ---------- staying connected ---------- */

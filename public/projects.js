@@ -1,6 +1,6 @@
 // The inside of a project, the same for everyone: its tickets, messages, meetings, questions and files.
 import { h, avatar, store, ICON } from './shared.js';
-import { app, toast, run, pop, dialog, shutButton, localDay, copy } from './ui.js';
+import { app, toast, run, pop, dialog, shutButton, localDay } from './ui.js';
 import { board, layout, leaveBoard, filter, visible, filters, filtering, order, STAGES } from './board.js';
 import { ctx, call, attempt, due, flag, tiles, inlet, count, sync } from './talk.js';
 import { questions, question } from './questions.js';
@@ -85,25 +85,19 @@ function drawHead(all) {
   tools.title.replaceChildren(...[headline()].flat().filter(Boolean)); const n = filtering(); tools.filter.replaceChildren(ICON.filter(), h('span.word', {}, FILTER), n ? h('i.badge', {}, n) : '');
 }
 
-/* ---------- who is in a project, and the link that lets someone else in ---------- */
-export async function peopleWindow(pid) {
-  let code = ''; const local = /^(localhost|127\.)/.test(location.hostname), body = h('div.mid'), title = L('People in this project', 'Les personnes de ce projet'), ADD = L('Add people', 'Ajouter des personnes');
-  const ask = async again => { ({ code } = await call('project/invite', { id: pid, ...(again && { again }) })); };
+/* ---------- who is in a project ---------- */
+export function peopleWindow(pid) {
+  const body = h('div.mid'), title = L('People in this project', 'Les personnes de ce projet'), ADD = L('Add people', 'Ajouter des personnes');
   const add = async ids => { let r; try { for (const person of ids) r = await call('project/add', { id: pid, person }); } finally { await app.reloadWork(); } toast(ids.length > 1 ? L(`${ids.length} people are now in this project and its group chat.`, `${ids.length} personnes font maintenant partie du projet et de sa discussion de groupe.`) : L(`${r.name} is now in this project and its group chat.`, `${r.name} fait maintenant partie du projet et de sa discussion de groupe.`)); };
   const draw = () => {
-    const p = app.projects.get(pid); if (!p) return d.shut(); const link = location.origin + '/?p=' + code, me = app.S.me;
-    const out = x => { let sure = false; const b = h('button.link.bad', { type: 'button', onclick: run(async () => { if (!sure) { sure = true; b.textContent = L('Press again', 'Confirmer'); return; } await call('project/remove', { id: pid, ...(!x.you && { person: x.id }) }); if (x.you) { d.shut(); toast(L('You left the project.', 'Vous avez quitté le projet.')); } else { await ask(); toast(L(`${x.name} was removed. The link is new.`, `${x.name} n’a plus accès. Le lien a changé.`)); } await app.reloadWork(); }) }, x.you ? L('Leave', 'Quitter') : L('Remove', 'Retirer')); return b; };
+    const p = app.projects.get(pid); if (!p) return d.shut(); const me = app.S.me;
+    const out = x => { let sure = false; const b = h('button.link.bad', { type: 'button', onclick: run(async () => { if (!sure) { sure = true; b.textContent = L('Press again', 'Confirmer'); return; } await call('project/remove', { id: pid, ...(!x.you && { person: x.id }) }); if (x.you) { d.shut(); toast(L('You left the project.', 'Vous avez quitté le projet.')); } else toast(L(`${x.name} was removed.`, `${x.name} n’a plus accès.`)); await app.reloadWork(); }) }, x.you ? L('Leave', 'Quitter') : L('Remove', 'Retirer')); return b; };
     const write = x => h('button.ic', { type: 'button', 'aria-label': L(`Write to ${x.name} privately`, `Écrire à ${x.name} en privé`), title: L('Write privately', 'Écrire en privé'), onclick: run(async () => { await writeTo({ person: x.id }); d.shut(); }) }, ICON.chat());
     const rest = (team ? everybody() : app.S.contacts).filter(c => !p.people.some(x => x.id === c.id));
     const adds = rest.length > 0 && h('button.btn.pri', { type: 'button', 'data-f': 'adds', 'aria-expanded': 'false', onclick: () => { const go = h('button.btn.pri', { type: 'button', disabled: true, onclick: run(async () => { go.disabled = true; pop_.hidePopover(); await add([...pick.on]); }) }, L('Add to project', 'Ajouter au projet')), pick = picker(rest, n => { go.disabled = !n; }), pop_ = pop(adds, [pick.node, h('div.line', {}, h('span.gap'), go)]); } }, ICON.plus(), ADD);
     sync(body, [adds || h('p.soft', {}, L('Everyone with an account is already in this project.', 'Toutes les personnes qui ont un compte sont déjà dans ce projet.')),
-    h('div.lab', {}, L('Team', 'Équipe')), h('div.rows', {}, (team || app.S.owner) && h('div.row.static', {}, avatar(team ? me.name : app.S.owner), h('b', {}, team ? me.name : app.S.owner, team && h('span.tag', {}, 'You'), h('span.tag', {}, ROLES.owner)), !team && h('button.ic', { type: 'button', 'aria-label': L(`Write to ${app.S.owner} privately`, `Écrire à ${app.S.owner} en privé`), title: L('Write privately', 'Écrire en privé'), onclick: () => { d.shut(); app.go('chat/' + me.id); } }, ICON.chat())), p.people.map(x => h('div.row.static', {}, avatar(x.name), h('b', {}, x.name, x.you && h('span.tag', {}, L('You', 'Vous'))), h('span.deeds', {}, out(x)), !x.you && write(x)))),
-    h('div.linkbox', {}, h('b', {}, L('Or send a link', 'Ou envoyer un lien')), h('p', {}, h('small', {}, L('Anyone with an account who opens it joins this project and its group chat.', 'Toute personne qui a un compte et qui l’ouvre rejoint ce projet et sa discussion de groupe.'))),
-      h('div.line', {}, h('input', { readonly: true, value: link, 'aria-label': L('Invitation link', 'Lien d’invitation'), onfocus: e => e.target.select() }), h('button.btn', { type: 'button', onclick: run(() => copy(link, L('Link copied.', 'Lien copié.'))) }, ICON.link(), L('Copy', 'Copier'))),
-      local && h('p', {}, h('small', {}, L('Works only on this computer until the app is online.', 'Le lien fonctionne seulement sur cet ordinateur tant que l’application n’est pas en ligne.'))),
-      h('button.link', { type: 'button', onclick: run(async () => { await ask(true); draw(); toast(L('New link made. The old one no longer works.', 'Nouveau lien créé. L’ancien ne fonctionne plus.')); }) }, L('Replace with a new link', 'Remplacer par un nouveau lien')))]);
+    h('div.lab', {}, L('Team', 'Équipe')), h('div.rows', {}, (team || app.S.owner) && h('div.row.static', {}, avatar(team ? me.name : app.S.owner), h('b', {}, team ? me.name : app.S.owner, team && h('span.tag', {}, 'You'), h('span.tag', {}, ROLES.owner)), !team && h('button.ic', { type: 'button', 'aria-label': L(`Write to ${app.S.owner} privately`, `Écrire à ${app.S.owner} en privé`), title: L('Write privately', 'Écrire en privé'), onclick: () => { d.shut(); app.go('chat/' + me.id); } }, ICON.chat())), p.people.map(x => h('div.row.static', {}, avatar(x.name), h('b', {}, x.name, x.you && h('span.tag', {}, L('You', 'Vous'))), h('span.deeds', {}, out(x)), !x.you && write(x))))]);
   };
-  try { await ask(); } catch (e) { return ctx.fail(e); }
   const d = dialog('box', title, [h('div.top', {}, h('h2', {}, title), shutButton(() => d.shut())), body], () => { if (peopleOpen === draw) peopleOpen = null; }); d.classList.add('people'); peopleOpen = draw; draw();
 }
 app.peopleWindow = peopleWindow;
