@@ -17,9 +17,9 @@ Then open http://localhost:4300/. On Windows you can double-click `Start chat.ba
 
 ## Put it on Railway
 
-1. **New Project > GitHub Repository**, and choose this repository. Railway lists repositories of the GitHub account its app is installed on, so the owner of the repository has to allow it.
-2. Service > **Settings**: choose the region closest to your users (EU West for France). Do this before adding the volume.
-3. Right-click the service > **Attach volume**, mount path `/data`. Everything the app keeps is in here. Until there is a volume, the app refuses to start.
+1. **New Project > GitHub repo**, and choose this repository. Railway lists repositories of the GitHub account its app is installed on, so the owner of the repository has to allow it.
+2. Service > **Settings**: choose the region closest to your users (EU West, Amsterdam, for France). Do this before adding the volume.
+3. Right-click the empty canvas (or press Ctrl+K), add a **volume**, choose this service, and set the mount path to `/data`. Everything the app keeps is in here. Until there is a volume, the app refuses to start.
 4. Service > **Variables**:
 
    | Name | Value |
@@ -30,7 +30,7 @@ Then open http://localhost:4300/. On Windows you can double-click `Start chat.ba
    | `ANTHROPIC_API_KEY` | Optional: your Claude key |
    | `RAILWAY_DEPLOYMENT_DRAINING_SECONDS` | `10`, so the app can finish saving before an update |
 
-5. Service > **Settings > Deploy**: set the healthcheck path to `/health`.
+5. Service > **Settings**: add an HTTP healthcheck with the path `/health`.
 6. Press **Deploy**.
 7. Service > **Settings > Networking > Generate Domain**.
 8. Open the address, create your account, and choose "Yes, I'm the owner" with the `TEAM_PASSWORD`.

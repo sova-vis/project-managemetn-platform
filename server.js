@@ -6,7 +6,7 @@ import { createApp } from './lib/app.js';
 
 const env = process.env, railway = !!env.RAILWAY_PROJECT_ID;      // Railway sets this by itself
 // Without a volume Railway starts every deploy with an empty disk, and all chats and accounts would be gone. Better not to start.
-if (railway && !env.RAILWAY_VOLUME_MOUNT_PATH) { console.error('\n  STOPPED: this service has no volume, so everything would be lost at the next deploy.\n  In Railway: right-click the service, Attach volume, mount path /data. Then deploy again.\n'); process.exit(1); }
+if (railway && !env.RAILWAY_VOLUME_MOUNT_PATH) { console.error('\n  STOPPED: this service has no volume, so everything would be lost at the next deploy.\n  In Railway: right-click the empty canvas, add a volume, choose this service, mount path /data. Then deploy again.\n'); process.exit(1); }
 
 const store = new Store(env.DATA_DIR || env.RAILWAY_VOLUME_MOUNT_PATH || join(dirname(fileURLToPath(import.meta.url)), 'data'));
 const app = createApp({ store, makeLanguage: keys => new Language({ keys }), ...(railway && { ipHeader: 'x-real-ip' }) });
