@@ -12,6 +12,7 @@ There are two kinds of account:
 - Team member: everyone. Team members start projects, add each other to them, and write to each other. In a project everyone can do
   the same: add and take out people, rename it, and delete it. They see only the projects they are in.
 - Owner of the app: you. Creates and deletes accounts, keeps the API keys and the app settings, and sees every project.
+  You can add anyone to any project: open it, then press the people at the top right.
   You don't see what two people write to each other in private.
 
 
@@ -92,8 +93,8 @@ PROJECTS
 - Press the round button at the top right, then New project. Anyone can start one. Then add people.
 - The owner can use a group they already have as its group chat. Everyone in that group is then in the project.
 - Everyone in a project can make tickets, move and edit them, add files, comment, ask and answer questions, and set the risk and status.
-- Everyone in a project can delete it, and bring it back with Undo. Comments, questions and files are deleted by whoever wrote them, and tickets
-  by whoever made them. The owner can delete any ticket or file.
+- Everyone in a project can delete it, and bring it back with Undo. The same for its tickets: the bin at the top of a ticket, then Undo.
+  Comments, questions and files are deleted by whoever wrote them. The owner can delete any file.
 - Tickets move through Planned, In progress, To review and Done. Drag them; on a phone, hold first and then drag.
   Board and List show the same tickets. On a phone, press a stage to go to it.
 - The Questions tab has every question and comment of the project, and the Files tab every file, also those on its tickets.

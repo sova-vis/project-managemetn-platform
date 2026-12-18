@@ -98,7 +98,7 @@ export function peopleWindow(pid) {
     sync(body, [adds || h('p.soft', {}, L('Everyone with an account is already in this project.', 'Toutes les personnes qui ont un compte sont déjà dans ce projet.')),
     h('div.lab', {}, L('Team', 'Équipe')), h('div.rows', {}, (team || app.S.owner) && h('div.row.static', {}, avatar(team ? me.name : app.S.owner), h('b', {}, team ? me.name : app.S.owner, team && h('span.tag', {}, 'You'), h('span.tag', {}, ROLES.owner)), !team && h('button.ic', { type: 'button', 'aria-label': L(`Write to ${app.S.owner} privately`, `Écrire à ${app.S.owner} en privé`), title: L('Write privately', 'Écrire en privé'), onclick: () => { d.shut(); app.go('chat/' + me.id); } }, ICON.chat())), p.people.map(x => h('div.row.static', {}, avatar(x.name), h('b', {}, x.name, x.you && h('span.tag', {}, L('You', 'Vous'))), h('span.deeds', {}, out(x)), !x.you && write(x))))]);
   };
-  const d = dialog('box', title, [h('div.top', {}, h('h2', {}, title), shutButton(() => d.shut())), body], () => { if (peopleOpen === draw) peopleOpen = null; }); d.classList.add('people'); peopleOpen = draw; draw();
+  const d = dialog('box', title, [h('div.top', {}, h('h2', {}, title), shutButton(() => d.shut())), body], () => { if (peopleOpen === draw) peopleOpen = null; }); d.classList.add('people'); peopleOpen = draw; draw(); app.refresh().then(() => { if (peopleOpen === draw) draw(); }).catch(() => {});
 }
 app.peopleWindow = peopleWindow;
 

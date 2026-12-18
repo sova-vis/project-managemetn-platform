@@ -152,6 +152,15 @@ async function doors(d) {
 const load = async () => { const s = await api(side + '/state'); return { ...s, ok: team ? s.signedIn : !!s.me }; };
 let refreshing = null, again = false;
 // Gets the list of chats again. A change that comes in while it is loading starts one more round, so the last word is never missed.
+// The app was updated while this page was open: load the new one, unless someone is in the middle of typing.
+let build = null;
+function updated(b) {
+  if (!build) { build = b; return; } if (b === build) return; build = b;
+  const busy = [...document.querySelectorAll('textarea, input:not([type=checkbox]):not([type=radio]):not([readonly])')].some(x => x.value.trim() && x.offsetParent);
+  if (!busy) return location.reload();
+  const tell = () => toast(L('The app was updated. Reload to get the new version.', 'L’application a été mise à jour. Rechargez pour avoir la nouvelle version.'), () => location.reload(), L('Reload', 'Recharger'));
+  tell(); setInterval(tell, 60000);
+}
 app.refresh = () => {
   if (refreshing) { again = true; return refreshing; }
   return refreshing = (async () => { try { do { again = false; const s = await load(); if (!s.ok) return begin(); const was = app.S.me.full; app.S = s; if (team && was !== s.me.full && place === 'settings') settings($('#main')); drawHeader(); redrawGroup(); redraw(); mark(); } while (again); const open = /^#chat\/(.+)/.exec(location.hash)?.[1]; if (open && !app.S.chats.some(c => c.id === open)) app.home(); } catch { /* the live line will try again */ } finally { refreshing = null; } })();
@@ -169,6 +178,7 @@ async function begin() {
   const inMessage = async m => { arriveMessage(m); await app.refresh(); if (m.chat === currentChat() && document.visibilityState === 'visible') markRead(m.chat).catch(() => {}); };
   line = live(side + '/events', async d => {
     if (d.out) return begin();                               // signed out from somewhere else
+    if (d.build) return updated(d.build);
     if (d.tickets || d.topics || d.projects) app.take(d); if (d.refresh || d.work) app.reloadWork(); if (d.refresh) touched('*'); if (d.opened) touched(d.opened); if (d.opened === '*' || d.refresh) meetings.touched(); if (d.meeting) meetings.arrive(d.meeting); if (d.meetings) meetings.reload().catch(() => {});
     if (d.message) await inMessage(d.message); else if (d.chats) app.refresh();
   }, async up => { if (up !== 'gap') $('.lost')?.toggleAttribute('hidden', up); if (up !== true) dropped = true; else if (dropped) { dropped = false; await app.refresh(); await app.reloadWork(); touched('*'); meetings.reload().catch(() => {}); catchUp().catch(() => {}); } });
