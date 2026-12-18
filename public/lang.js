@@ -6,7 +6,7 @@ export const lang = team ? 'en' : ['en', 'fr'].includes(chosen) ? chosen : navig
 document.documentElement.lang = lang;
 const tight = s => s.replace(/ (?=[?!:;»])/g, ' ').replace(/« /g, '« ');        // French keeps these signs with the word before them
 export const L = (en, fr) => lang === 'fr' ? tight(fr) : en;
-export const t = team ? EN : lang === 'fr' ? FR : EN_CLIENT;
+export const t = lang === 'fr' ? FR : EN_CLIENT;          // the same words for everyone
 export const otherLang = l => l === 'fr' ? 'en' : 'fr';
 export const tongue = l => l === 'fr' ? L('French', 'Français') : l === 'en' ? L('English', 'Anglais') : 'Original';
 export const into = l => l === 'fr' ? L('Translate to French', 'Traduire en français') : L('Translate to English', 'Traduire en anglais');

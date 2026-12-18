@@ -4,9 +4,9 @@ import { app, toast, run, copy, dialog, shutButton } from './ui.js';
 import { sure } from './ticket.js';
 import { side, team, lang, L, t, explain } from './lang.js';
 import * as meetings from './meetings.js';
-import { projects, leave, redraw, touched, openTicket, openQuestion, openChat, shutWindow, backToChat } from './projects.js';
+import { projects, leave, redraw, touched, openTicket, openQuestion, openChat, shutWindow, backToChat, privateChats } from './projects.js';
 import { arriveMessage, currentChat, markRead, catchUp, drawHeader, redrawGroup, everybody } from './chat.js';
-import { shell, drawBar, firstPage, unread, loose } from './frame.js';
+import { shell, drawBar, firstPage, unread, loose, mono } from './frame.js';
 import { eyes } from './eyes.js';
 
 const SERVICE = { claude: 'Claude', groq: 'Groq', elevenlabs: 'ElevenLabs', '': 'no key yet' }, atHome = /^(localhost|127\.|\[::1\])/.test(location.hostname);
@@ -18,10 +18,12 @@ app.go = (to, message) => { goTo = message ?? null; if (location.hash === '#' + 
 app.home = () => { if (!WINDOW.test(location.hash)) return; if (history.state?.above) history.back(); else location.replace('#' + (base ?? app.start())); };      // closing a window is the same as going back
 // Where the app opens: the project that was open last, or else the first one. Someone without a project starts by making one.
 app.start = () => { const was = store.get('where'), id = app.projects.has(Number(was)) ? Number(was) : was === 'none' && loose() ? 'none' : app.projects.keys().next().value ?? (loose() ? 'none' : null); return id === null ? 'start' : `projects/${id}/tickets`; };
+// A private chat with someone in a project opens in that project's Messages tab: the one that is open, if they are in it.
+const withThem = id => { const all = [...app.projects.values()], now = app.projects.get(app.here?.()) ?? app.projects.get(Number(store.get('where'))); return [now, ...all].find(p => p && privateChats(p).some(q => q.chat === id)); };
 // The address to show for what was asked. Addresses from before everything lived inside a project still lead to the right place.
 function settle(at) {
   const [name, id, sub, ...rest] = at.split('/'); if (['settings', 'ticket', 'question'].includes(name)) return at;
-  if (name === 'chat') { const p = ofChat(id); return p ? `projects/${p.id}/messages` : app.S.chats.some(c => c.id === id) ? at : app.start(); }
+  if (name === 'chat') { const p = ofChat(id), q = !p && withThem(id); return p ? `projects/${p.id}/messages` : q ? `projects/${q.id}/messages/${id}` : app.S.chats.some(c => c.id === id) ? at : app.start(); }
   if (name === 'meetings') { const p = meetings.path(id, sub); return p.startsWith('projects/none') && !loose() ? app.start() : p; }
   if (name === 'projects' && (id === 'none' ? team : app.projects.has(Number(id)))) return ['projects', id, TAB[sub] ?? 'tickets', ...rest].join('/');
   return app.start();
@@ -40,7 +42,7 @@ function page(main, [name, id, sub, ...rest], message) {
   const v = projects(id === 'none' ? 'none' : Number(id), sub, rest, message); if (v.parentElement !== main) main.replaceChildren(v);
 }
 function mark() {
-  if (!app.S || !$('.bar-l')) return; const n = unread(), p = app.projects.get(app.here()); drawBar(place);
+  if (!app.S || !$('.bar-l')) return; app.chatsChanged?.(); const n = unread(), p = app.projects.get(app.here()); drawBar(place);
   document.title = (n ? `(${n}) ` : '') + (place === 'settings' ? t.settings + ' · ' : p ? p.name + ' · ' : '') + 'SovaVis';
 }
 app.drawList = mark;
@@ -95,6 +97,12 @@ function people(main) {
     S.accounts.length > 0 && h('section.sec', {}, h('h3', {}, 'Your team'), h('p', {}, 'Everyone here can start projects, add each other and work in the projects they are in. Only you can create and delete accounts.'), h('ul.access.roster', {}, S.accounts.map(x => { const on = [...app.projects.values()].filter(p => p.people.some(y => y.id === x.id)).map(p => p.name); return h('li', {}, avatar(x.name), h('div', {}, h('b', {}, x.name), h('small', {}, x.email || 'No email yet'), h('small', {}, on.length ? on.join(', ') : 'In no project')), h('div.acts', {}, del({ chat: x.id }, x))); }))),
     rest.length > 0 && h('form.sec', { onsubmit: run(async () => showLink(who.selectedOptions[0].textContent, (await api('team/link', { chat: who.value })).code, 'They choose a new password with it and find everything as it was.')) }, h('h3', {}, 'Someone can’t get in?'), h('p', {}, 'Make them a personal link to choose a new password.'), h('label', { for: 'lost' }, 'Person'), h('div.line', {}, who, h('button.btn.pri', {}, 'Make a link')))];
 }
+// Every project in the app and who is in it. Opening one shows it as everyone in it sees it.
+function allProjects() {
+  const list = [...app.projects.values()].sort((a, b) => a.name.localeCompare(b.name));
+  return h('section.sec', {}, h('h3', {}, 'All projects'), h('p', {}, list.length ? `${list.length === 1 ? 'One project' : list.length + ' projects'} in the app, with the people in each.` : 'Nobody has started a project yet.'),
+    list.length > 0 && h('ul.everyp', {}, list.map(p => { const them = p.people.filter(x => !x.you); return h('li', {}, h('button.srow', { type: 'button', onclick: () => app.go(`projects/${p.id}/tickets`) }, mono(p), h('span.two-lines', {}, h('b', {}, p.name), h('small', {}, them.length ? them.map(x => x.name).join(', ') : 'Nobody else in it yet')), h('span.count', {}, String(p.people.length)))); })));
+}
 function appSettings(main) {
   const S = app.S, s = S.settings, mine = new Set([S.me.name, ...S.accounts.map(a => a.name)]);
   const key = (which, title, what, steps, url) => {
@@ -105,7 +113,7 @@ function appSettings(main) {
   const area = (id, rows, value) => h('textarea', { id, rows, value }), name = h('input', { id: 's-name', maxlength: 80, value: s.businessName }), about = area('s-about', 3, s.about), words = area('s-words', 5, s.words.join('\n')), others = area('s-people', 3, s.people.filter(p => !mine.has(p)).join('\n')), lines = t => t.value.split('\n');
   const save = patch => run(async () => { const now = app.S.settings; app.S.settings = await api('team/settings', { businessName: now.businessName, about: now.about, words: now.words, ...patch() }); toast('Saved.'); });
   return [
-    h('header.part', {}, h('h2', {}, 'App settings'), h('p', {}, 'Only you, as the owner of the app, see these.')), people(main),
+    h('header.part', {}, h('h2', {}, 'App settings'), h('p', {}, 'Only you, as the owner of the app, see these.')), people(main), allProjects(),
     h('form.sec', { onsubmit: save(() => ({ businessName: name.value, about: about.value, words: lines(words), people: lines(others) })) }, h('h3', {}, 'Your business'),
       h('label', { for: 's-name' }, 'Business name'), name, h('label', { for: 's-about' }, 'What your business does'), about, h('small', {}, 'One or two sentences. It helps with words that have several meanings.'),
       h('label', { for: 's-words' }, 'Names and special words'), words, h('small', {}, 'One per line: people, products, places. Voice messages will spell them right. This adds about 25% to the cost of voice messages.'),

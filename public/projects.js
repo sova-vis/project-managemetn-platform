@@ -1,5 +1,5 @@
 // The inside of a project, the same for everyone: its tickets, messages, meetings, questions and files.
-import { h, avatar, store, ICON } from './shared.js';
+import { h, fill, api, avatar, store, ICON } from './shared.js';
 import { app, toast, run, pop, dialog, shutButton, localDay } from './ui.js';
 import { board, layout, leaveBoard, filter, visible, filters, filtering, order, STAGES } from './board.js';
 import { ctx, call, attempt, due, flag, tiles, inlet, count, sync } from './talk.js';
@@ -7,6 +7,7 @@ import { questions, question } from './questions.js';
 import { ticketWindow, newTicket, pickPerson, pickPriority, pickDue, pickStage, sure } from './ticket.js';
 import { team, L, t as T, explain } from './lang.js';
 import { everybody, picker, writeTo, thread, leaveThread, currentChat, dropFiles, chatWindow } from './chat.js';
+import { mono, preview } from './frame.js';
 import * as meetings from './meetings.js';
 import { spot as onNow, slide } from './motion.js';
 
@@ -54,11 +55,11 @@ export function projects(id, tab, rest = [], message) {
   const next = VIEWS.includes(tab) && (id !== 'none' || ['tickets', 'meetings', 'files'].includes(tab)) ? tab : 'tickets', fresh = !el;
   if (fresh) { head = h('header.phead'); body = h('div.pbody'); el = h('div.projects.view', {}, head, body); }
   if (fresh || id !== where || next !== view) { if (where !== id) { filter.q = ''; filter.priorities.clear(); filter.tags.clear(); filter.owner = null; } where = id; view = next; store.set('where', String(id)); build(rest, message); }
-  else if (view === 'meetings') meetings.view(rest[0], rest[1], where); else if (view === 'messages' && message) part.open(message); return el;
+  else if (view === 'meetings') meetings.view(rest[0], rest[1], where); else if (view === 'messages') part.open(message, rest[0] ?? null); return el;
 }
 function build(rest = [], message) {
   leaveBoard(); leaveThread(); meetings.leave(); drawHead(true); el.dataset.view = view;
-  part = { tickets: () => mode === 'list' ? listView() : boardView(), messages: () => messageView(message), meetings: () => meetings.view(rest[0], rest[1], where), questions: questionView, files: fileView }[view](); body.replaceChildren(part); part.classList.add('view');
+  part = { tickets: () => mode === 'list' ? listView() : boardView(), messages: () => messageView(message, rest[0]), meetings: () => meetings.view(rest[0], rest[1], where), questions: questionView, files: fileView }[view](); body.replaceChildren(part); part.classList.add('view');
 }
 export const leave = () => { leaveBoard(); leaveThread(); meetings.leave(); el = part = null; where = null; };
 // After a private chat was open above the page, the chat of the project takes its place again.
@@ -111,18 +112,48 @@ function boardView() {
   box.draw = () => { layout(); STAGES.forEach(([id, name], n) => { const k = mine().filter(t => t.status === id).length, x = picks.children[n]; x.lastChild.textContent = k; x.setAttribute('aria-label', `${name}: ${k}`); }); }; box.prepend(picks); box.draw(); return box;
 }
 
-// The group chat everyone in the project shares.
-function messageView(message) {
-  const holder = h('section.thread', { 'aria-label': T.messages }), u = app.S.using, box = h('div.fillbox', {}, team && u && (!u.text || !u.voice) && h('p.keynote', {}, u.text ? 'Voice messages need a key before they can be transcribed.' : 'Translation needs a key.', ' ', h('button.link', { type: 'button', onclick: () => app.go('settings') }, 'Open settings')), holder); dropFiles(holder);
-  box.open = message => { const id = app.projects.get(where)?.chat; if (id && chatOf(id)) run(() => thread(holder, id, message))(); };
-  box.draw = () => { const id = app.projects.get(where)?.chat; if (id && chatOf(id) && !currentChat()) box.open(); }; box.open(message); return box;
+// The Messages tab: the group chat everyone in the project shares, and a private chat with each person in it.
+// The address says which one is open: #projects/1/messages for the group, #projects/1/messages/<chat> for a private one.
+export const privateChats = p => {                         // the people of a project, each with the private chat you have with them, if there is one yet
+  const me = app.S.me.id, list = p.people.filter(q => !q.you && q.id !== me).map(q => ({ id: q.id, name: q.name, chat: team ? (chatOf(q.id) ? q.id : null) : app.S.chats.find(c => c.kind === 'pair' && c.with === q.id)?.id ?? null }));
+  return !team && app.S.owner ? [{ id: 'owner', name: app.S.owner, owner: true, chat: me }, ...list] : list;
+};
+function messageView(message, wanted) {
+  const p = () => app.projects.get(where), u = app.S.using, holder = h('section.thread', { 'aria-label': T.messages }), top = h('div.ctop'), list = h('nav.clist', { 'aria-label': L('Conversations', 'Conversations') });
+  const box = h('div.convs', {}, list, h('div.cpane', {}, team && u && (!u.text || !u.voice) && h('p.keynote', {}, u.text ? 'Voice messages need a key before they can be transcribed.' : 'Translation needs a key.', ' ', h('button.link', { type: 'button', onclick: () => app.go('settings') }, 'Open settings')), top, holder)); dropFiles(holder);
+  let sel = null;                                          // the private chat that is open, or null for the group
+  const known = id => !!id && privateChats(p()).some(q => q.chat === id);
+  const badge = n => n > 0 && h('i.badge', { 'aria-label': L(`${n} new`, `${n} nouveaux`) }, n > 99 ? '99+' : n);
+  const row = (key, mark, name, tag, sub, n, on, act) => h('button.srow', { type: 'button', 'data-c': key, 'aria-current': on ? 'true' : null, onclick: act }, mark, h('span.two-lines', {}, h('b', {}, h('span.cut', {}, name), tag), h('small', { dir: 'auto' }, sub)), badge(n));
+  const writeTo = q => run(async () => { let id = q.chat; if (!id) { ({ chat: id } = await api('client/direct', { person: q.id })); await app.refresh(); } app.go(`projects/${where}/messages/${id}`); })();
+  const drawList = () => {
+    const x = p(); if (!x) return; const g = chatOf(x.chat), had = document.activeElement?.closest('.clist') && document.activeElement.dataset.c, them = privateChats(x);
+    fill(list, row('group', mono(x), L('Everyone', 'Tout le monde'), null, g ? preview(g) : L('The project’s group chat', 'La discussion de groupe du projet'), g?.unread ?? 0, !sel, () => app.go(`projects/${where}/messages`)),
+      h('h2.eyebrow', {}, L('Private', 'Privé')),
+      them.map(q => { const c = q.chat && chatOf(q.chat); return row(q.id, avatar(q.name), first(q.name), q.owner && h('span.tag', {}, ROLES.owner), c?.last ? preview(c) : L(`Write to ${first(q.name)} privately`, `Écrire à ${first(q.name)} en privé`), c?.unread ?? 0, !!sel && sel === q.chat, () => writeTo(q)); }),
+      !them.length && h('p.soft.alone', {}, L('Nobody else is in this project yet.', 'Personne d’autre dans ce projet pour l’instant.')));
+    if (had) list.querySelector(`[data-c="${CSS.escape(had)}"]`)?.focus({ preventScroll: true });
+    list.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  };
+  const drawTop = () => {
+    const x = p(); if (!x) return; const q = sel && privateChats(x).find(q => q.chat === sel);
+    fill(top, q ? [avatar(q.name), h('div', {}, h('b', {}, q.name, q.owner && h('span.tag', {}, ROLES.owner)), h('small', {}, L('Private. Only the two of you read this.', 'Privé. Vous êtes seuls à lire cette discussion.')))]
+      : [mono(x), h('div', {}, h('b', {}, L('Everyone', 'Tout le monde')), h('small', {}, x.people.length === 1 ? L('1 person in this project', '1 personne dans ce projet') : L(`${x.people.length} people in this project`, `${x.people.length} personnes dans ce projet`)))]);
+  };
+  box.open = (message, want = sel) => {
+    const x = p(); if (!x) return; sel = known(want) ? want : null; const id = sel ?? x.chat; drawList(); drawTop();
+    if (!id || !chatOf(id) || (id === currentChat() && !message)) return; run(() => thread(holder, id, message, true))();
+  };
+  box.draw = () => { if (sel && !known(sel)) return app.go(`projects/${where}/messages`); drawList(); drawTop(); if (!currentChat()) box.open(); };
+  app.chatsChanged = () => { if (box.isConnected) { drawList(); drawTop(); } };
+  box.open(message, wanted ?? null); return box;
 }
 
 function listView() {
   const box = h('div.scroll'), rows = new Map(), shut = new Set(JSON.parse(store.get('shut') ?? '["done"]')), page = h('div.page.wide-page'), groups = {}; box.append(page); let dirty = false;
   const save = t => patch => attempt(async () => app.take({ tickets: [await call('ticket/save', { id: t.id, ...patch })] }))();
   const cell = (label, kid, act, cls = '') => { const b = h('button.cell' + cls, { type: 'button', 'aria-label': label, 'aria-expanded': 'false', onclick: e => { e.stopPropagation(); act(b); } }, kid); return b; };
-  const row = t => h('div.lrow', { role: 'button', tabindex: 0, onclick: () => app.go('ticket/' + t.id), onkeydown: e => { if (e.target === e.currentTarget && e.key === 'Enter') app.go('ticket/' + t.id); } }, cell(T.stage, h('i.blob.' + t.status), a => pickStage(a, t, save(t)), '.dotcell'), h('div.lname', {}, t.unread > 0 && h('i.newdot', { title: T.fresh }), h('span.cut', { dir: 'auto' }, t.titleTr || t.title), t.tags.slice(0, 2).map(x => h('span.label', {}, x)), t.blocked > 0 && h('span.risk.r-blocking', {}, h('i'), L('Blocked', 'Bloqué')), team && !t.shared && h('span.count', { title: 'Only you see this ticket' }, ICON.lock()), t.items > 0 && h('span.count', { title: T.checklist }, ICON.check2(), `${t.itemsDone}/${t.items}`), count(ICON.comment, t.comments, T.comments), count(ICON.clip, t.files, T.files)),
+  const row = t => h('div.lrow', { role: 'button', tabindex: 0, onclick: () => app.go('ticket/' + t.id), onkeydown: e => { if (e.target === e.currentTarget && e.key === 'Enter') app.go('ticket/' + t.id); } }, cell(T.stage, h('i.blob.' + t.status), a => pickStage(a, t, save(t)), '.dotcell'), h('div.lname', {}, t.unread > 0 && h('i.newdot', { title: T.fresh }), h('span.cut', { dir: 'auto' }, t.titleTr || t.title), t.tags.slice(0, 2).map(x => h('span.label', {}, x)), t.blocked > 0 && h('span.risk.r-blocking', {}, h('i'), L('Blocked', 'Bloqué')), t.items > 0 && h('span.count', { title: T.checklist }, ICON.check2(), `${t.itemsDone}/${t.items}`), count(ICON.comment, t.comments, T.comments), count(ICON.clip, t.files, T.files)),
     cell(T.person, t.owner ? [avatar(t.owner, 's'), h('span.cut', {}, t.owner)] : h('span.unset', {}, T.nobody), a => pickPerson(a, t, save(t)), '.who-cell'), cell(T.due, t.due ? due(t.due, t.status !== 'done') : h('span.unset', {}, L('No date', 'Aucune')), a => pickDue(a, t, save(t)), '.due-cell'), cell(T.priority, flag(t.priority), a => pickPriority(a, t, save(t)), '.pri-cell'));
   for (const [id, name] of STAGES) { const g = groups[id] = { n: h('small'), rows: h('div.lrows'), add: h('input', { maxlength: 200, placeholder: L('Add a ticket', 'Ajouter un ticket'), 'aria-label': L(`Add a ticket to ${name}`, `Ajouter un ticket : ${name}`), onkeydown: attemptKey(async e => { if (e.key !== 'Enter' || !g.add.value.trim()) return; if (!team && !spot()) return app.notYet(() => {}); const title = g.add.value; g.add.value = ''; try { app.take({ tickets: [await call('ticket', { title, status: id, project: spot() })] }); } catch (x) { g.add.value = title; throw x; } }) }) };
     g.toggle = h('button.ghead', { type: 'button', onclick: () => { shut.has(id) ? shut.delete(id) : shut.add(id); store.set('shut', JSON.stringify([...shut])); draw(); } }, ICON.down(), h(`span.stage.${id}`, {}, name), g.n); g.body = h('div.gbody', {}, g.rows, h('label.lrow.ladd', {}, ICON.plus(), g.add)); g.node = h('section.lgroup.' + id, {}, h('header', {}, g.toggle, h('span.lcols', { 'aria-hidden': 'true' }, h('span', {}, T.person), h('span', {}, T.due), h('span', {}, T.priority))), g.body); }

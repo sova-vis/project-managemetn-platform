@@ -130,9 +130,9 @@ function composer(chat) {
   const WRONG = { type: L('is not audio or a .txt file.', 'n’est ni un fichier audio ni un fichier .txt.'), big: L('is larger than 15 MB.', 'dépasse 15 Mo.'), empty: L('is empty.', 'est vide.'), long: L('is too long. Messages can be up to 4,000 characters.', 'est trop long (4 000 caractères au maximum).') };
   const wrong = (f, e) => `${f.name} ${WRONG[e.message] ?? L('could not be read.', 'n’a pas pu être lu.')}`;
   const intoDraft = i => { if (i.blob) return hold(i.blob, i.seconds); drop(); const a = d.typed; Object.assign(a, { src: [a.src.trim(), i.text].filter(Boolean).join('\n').slice(0, 4000), tr: null, lang: null, show: 'src' }); paint(); box.focus(); };
-  const adder = team ? elsewhere(chat, { wrong, intoDraft, focus: () => box.focus() }) : null;
+  const adder = null;
   const take = async list => { if (form.classList.contains('recording')) return; if (adder) return adder.take(list); note.textContent = ''; for (const f of list.slice(0, 1)) try { intoDraft(await readFile(f)); if (list.length > 1) note.textContent = L('One file at a time. The first one is ready to send.', 'Un fichier à la fois. Le premier est prêt à être envoyé.'); } catch (e) { note.textContent = wrong(f, e); } };
-  const attach = L(team ? 'Add a voice note or text' : 'Attach a voice note or text', 'Joindre un message vocal ou un texte'), clip = h('button.ic', { type: 'button', 'aria-label': attach, title: attach, onclick: team ? () => adder.toggle() : chooser(take) }, ICON.clip());
+  const attach = L('Attach a voice note or text', 'Joindre un message vocal ou un texte'), clip = h('button.ic', { type: 'button', 'aria-label': attach, title: attach, onclick: chooser(take) }, ICON.clip());
   const form = h('form.say', { onsubmit: e => { e.preventDefault(); submit(); } }), rec = recorder({ text: talk, done: hold, fail: x => { note.textContent = x; }, busy: on => { note.textContent = ''; form.classList.toggle('recording', on); } });
   form.take = take; pad.append(note, sound, top, box, hints, h('div.line.tools', {}, clip, rec, stepB, h('span.gap'), will, send)); form.append(adder?.node ?? '', pad); form.leave = () => { tries++; rec.cancel(); };
   if (d.voice) card(); queueMicrotask(paint); return form;
@@ -171,10 +171,10 @@ export function drawHeader() {
   fill(header, c.kind === 'group' ? h('button.who', { type: 'button', title: details, onclick: () => groupWindow(c.id) }, inside) : h('div.who', {}, inside),
     n ? tickets : h('button.btn', { type: 'button', 'aria-label': forChat, title: forChat, onclick: make }, ICON.ticket(), h('span.word', {}, forChat)), c.kind === 'group' && h('button.ic', { type: 'button', 'aria-label': details, title: details, onclick: () => groupWindow(c.id) }, ICON.users()), shutButton(() => app.home()));
 }
-export async function thread(box, id, message) {
-  leaveThread(); const n = ++asked; current = id; log = h('div.log', { tabindex: 0, role: 'log', 'aria-label': 'Messages' }); stay = follow(log); shown.clear(); last = null; form = chatOf(id)?.closed ? null : composer(id); drawHeader(); box.replaceChildren(...(projectOf(id) ? [] : [header]), log, form ?? h('p.soft.shut-note', {}, L('This person no longer has an account.', 'Cette personne n’a plus de compte.')));       // in a project the bar at the top already says where you are
+export async function thread(box, id, message, bare = false) {
+  leaveThread(); const n = ++asked; current = id; log = h('div.log', { tabindex: 0, role: 'log', 'aria-label': 'Messages' }); stay = follow(log); shown.clear(); last = null; form = chatOf(id)?.closed ? null : composer(id); drawHeader(); box.replaceChildren(...(projectOf(id) || bare ? [] : [header]), log, form ?? h('p.soft.shut-note', {}, L('This person no longer has an account.', 'Cette personne n’a plus de compte.')));       // in a project the bar at the top already says where you are
   const all = await api(at('messages', id)); if (n !== asked) return;
-  if (all.length) all.forEach(m => put(m, false)); else log.append(h('div.hint', {}, ICON.chat(), h('b', {}, team ? 'No messages yet' : L('No messages yet', 'Aucun message')), h('p', {}, !team ? L('Type or record a voice message, in French or English.', 'Écrivez ou enregistrez un message vocal, en français ou en anglais.') : chatOf(id)?.kind === 'group' ? 'Say hello, in English or French.' : 'Write in English or French. You can translate before you send.'))); stay.down();
+  if (all.length) all.forEach(m => put(m, false)); else log.append(h('div.hint', {}, ICON.chat(), h('b', {}, L('No messages yet', 'Aucun message')), h('p', {}, L('Type or record a voice message, in French or English.', 'Écrivez ou enregistrez un message vocal, en français ou en anglais.')))); stay.down();
   const there = message && shown.get(message)?.el; if (there) { there.scrollIntoView({ block: 'center', behavior: calm() ? 'auto' : 'smooth' }); there.classList.add('flash'); }
   await markRead(id);
 }

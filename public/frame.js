@@ -5,7 +5,7 @@ import { side, team, lang, L, t, explain, chatName } from './lang.js';
 import { spot, slide } from './motion.js';
 import { ctx, call } from './talk.js';
 import { newMessage } from './chat.js';
-import { ROLES, COLORS, here, freeColor } from './projects.js';
+import { ROLES, COLORS, here, freeColor, privateChats } from './projects.js';
 import * as meetings from './meetings.js';
 
 export const TABS = [['tickets', L('Tickets', 'Tickets'), ICON.ticket], ['messages', t.messages, ICON.chat], ['meetings', t.meetings, ICON.meet], ['questions', t.questions, ICON.question], ['files', t.files, ICON.file]];
@@ -18,8 +18,8 @@ export const loose = () => team && ([...app.tickets.values()].some(x => !x.proje
 // What is new in a project, tab by tab.
 function news(p) {
   const tickets = [...app.tickets.values()].filter(x => x.project === p.id), topics = [...app.topics.values()].filter(q => q.project === p.id), open = tickets.filter(x => x.status !== 'done'), late = open.filter(x => x.due && x.due < localDay()).length;
-  const n = { tickets: tickets.filter(x => x.unread).length, messages: chatOf(p.chat)?.unread ?? 0, meetings: meetings.unseen(p.id), questions: topics.filter(q => q.unread).length, files: 0 };
-  return { ...n, all: n.tickets + n.messages + n.meetings + n.questions, waiting: topics.filter(q => q.kind === 'question' && ['open', 'review'].includes(q.status)).length, total: tickets.length, open: open.length, late };
+  const group = chatOf(p.chat)?.unread ?? 0, n = { tickets: tickets.filter(x => x.unread).length, messages: group + privateChats(p).reduce((k, q) => k + (q.chat && chatOf(q.chat)?.unread || 0), 0), meetings: meetings.unseen(p.id), questions: topics.filter(q => q.unread).length, files: 0 };
+  return { ...n, all: n.tickets + group + n.meetings + n.questions, waiting: topics.filter(q => q.kind === 'question' && ['open', 'review'].includes(q.status)).length, total: tickets.length, open: open.length, late };
 }
 const privates = () => app.S.chats.filter(c => !ours(c.id) && (c.last || c.unread || c.kind === 'group' || c.kind === 'pair')).sort((a, b) => (b.last?.ts ?? b.created) - (a.last?.ts ?? a.created));
 export const unread = () => [...app.projects.values()].reduce((n, p) => n + news(p).all, 0) + privates().reduce((n, c) => n + (c.unread || 0), 0);

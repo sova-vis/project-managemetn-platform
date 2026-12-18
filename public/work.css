@@ -180,3 +180,22 @@ dialog.wide .top { min-height: 66px; padding: 13px 16px 9px 32px; gap: 6px } dia
   .tools-row { order: 3; flex: 1 0 100% } .tools-row .find { flex: 1; min-width: 0 } .phead .btn .word { display: none } .phead .btn svg { margin: 0 } .phead .btn { padding: 0 13px } .phead > .btn.pri { width: 48px; height: 48px; padding: 0 } .page { padding: 0 16px 40px } .talk-side { border: 0 }
 }
 .fact:has(> .val:focus-visible) { outline: 2px solid var(--blue); outline-offset: 2px } .val:focus-visible { outline: 0 }
+
+/* ---------- the Messages tab: the group and each person, then the chat ---------- */
+.convs { flex: 1; min-height: 0; display: grid; grid-template-columns: 300px minmax(0,1fr); grid-template-rows: minmax(0,1fr) }
+.clist { min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; padding: 10px 12px 20px 24px; border-right: 1px solid var(--line); scrollbar-width: thin }
+.clist .eyebrow { padding: 18px 10px 8px } .clist .srow .av { width: 36px; height: 36px; font-size: 14.5px } .clist .srow b { display: flex; align-items: center; gap: 8px } .clist .srow .tag { flex: none }
+.clist .srow { animation: arrive .3s var(--ease) both } .clist .alone { padding: 4px 10px; font-size: 15.5px }
+.cpane { display: flex; flex-direction: column; min-width: 0; min-height: 0 } .cpane > .keynote { margin-top: 12px }
+.ctop { display: flex; align-items: center; gap: 12px; padding: 12px max(24px, calc((100% - 900px)/2)); border-bottom: 1px solid var(--line) }
+.ctop .av, .ctop .mono { width: 38px; height: 38px } .ctop b { display: flex; align-items: center; gap: 8px; font-size: 19px; line-height: 23px } .ctop small { color: var(--ink3); font-size: 15px }
+@media (max-width: 900px) {
+  .convs { grid-template-columns: minmax(0,1fr); grid-template-rows: auto minmax(0,1fr) }
+  .clist { flex-direction: row; align-items: center; overflow-x: auto; overflow-y: hidden; gap: 8px; padding: 8px 14px; border-right: 0; border-bottom: 1px solid var(--line); scrollbar-width: none } .clist::-webkit-scrollbar { display: none }
+  .clist .eyebrow, .clist .alone, .clist .srow small { display: none }
+  .clist .srow { width: auto; flex: none; min-height: 44px; gap: 8px; padding: 4px 14px 4px 5px; border-radius: 999px; border-color: var(--line2) } .clist .srow .av, .clist .srow .mono { width: 32px; height: 32px; font-size: 14px; border-radius: 50% } .clist .srow b { font-size: 16.5px }
+  .clist .srow[aria-current] { border-color: var(--blue) } .ctop { padding: 8px 14px } .ctop .av, .ctop .mono { width: 32px; height: 32px }
+}
+
+/* the owner's list of every project */
+.everyp { list-style: none; display: grid; gap: 4px; margin: 6px -10px 0 } .everyp .count { font: 600 15px/1 var(--title); color: var(--ink3); padding: 4px 9px; border-radius: 999px; border: 1px solid var(--line2) }
